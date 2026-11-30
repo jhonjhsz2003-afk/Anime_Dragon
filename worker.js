@@ -8,6 +8,7 @@ import {providers} from './server/providers.js';
 import {media} from './server/media.js';
 import { community } from './server/community.js';
 import {streamBetterPlayback} from './server/streambetter.js';
+import {animeFirePlayback} from './server/anfire.js';
 import {contentSecurityPolicy} from './server/media-policy.js';
 import { auth, cleanupSessions } from './server/auth.js';
 import {dragonRouter} from './server/dragongif.js';
@@ -270,7 +271,7 @@ export default {
       if (url.pathname.startsWith('/api/community/')) return await community(request,env,animeDetail);
       if (url.pathname.startsWith('/api/auth/')) return await auth(request,env);
       if (request.method !== 'GET') return json({ok:false,error:'Método não permitido.'},405,{Allow:'GET'});
-      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'36.0.0',catalogVersion:CATALOG_VERSION,trailerSources:{tmdbConfigured:!!env.TMDB_API_KEY,youtubePlayer:true,youtubeDataConfigured:!!env.YOUTUBE_API_KEY}});
+      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'39.0.0',catalogVersion:CATALOG_VERSION,trailerSources:{tmdbConfigured:!!env.TMDB_API_KEY,youtubePlayer:true,youtubeDataConfigured:!!env.YOUTUBE_API_KEY},playbackProviders:providers().map(({id})=>id)});
       if(url.pathname==='/api/opening'){
         const id=url.searchParams.get('id'),s=url.searchParams.get('season'),ep=url.searchParams.get('episode'),duration=Number(url.searchParams.get('duration'));
         if(!/^\d{1,10}$/.test(id||'')||Number(id)<1||!/^\d{1,4}$/.test(s||'')||!/^\d{1,4}$/.test(ep||'')||Number(ep)<1||!Number.isFinite(duration)||duration<=0||duration>21600)throw fail(400,'Episódio ou duração inválidos.');
@@ -283,10 +284,13 @@ export default {
         const id=url.searchParams.get('id'),s=url.searchParams.get('season'),ep=url.searchParams.get('episode');
         if (![id,s,ep].every(x=>/^\d{1,10}$/.test(x||''))||Number(id)<1||Number(ep)<1||Number(s)>1000||Number(ep)>10000)
           throw fail(400,'Episódio inválido.');
-        if(url.searchParams.has('provider')&&!['auto','streambetter'].includes(url.searchParams.get('provider')))throw fail(400,'Provedor não encontrado.');
-        // TMDB é usado para metadados; o iframe do StreamBetter aceita o ID TMDB.
+        if(url.searchParams.has('provider')&&!['auto','animefire','streambetter'].includes(url.searchParams.get('provider')))throw fail(400,'Provedor não encontrado.');
         const anime=await animeDetail(id,env,true);
-        return json(streamBetterPlayback(anime,Number(s),Number(ep)));
+        const selected=url.searchParams.get('provider')||'auto';
+        const animefire=selected==='streambetter'?{streams:[],reason:''}:await animeFirePlayback(anime,Number(s),Number(ep));
+        const streambetter=selected==='animefire'?{streams:[],reason:'StreamBetter não foi solicitado.'}:streamBetterPlayback(anime,Number(s),Number(ep));
+        const streams=[...(animefire.streams||[]),...(streambetter.streams||[])];
+        return json({ok:true,available:streams.length>0,streams,providers:[{id:'animefire',name:'AnimeFire',available:(animefire.streams||[]).length>0,reason:animefire.reason||''},{id:'streambetter',name:'StreamBetter',available:(streambetter.streams||[]).length>0,reason:streambetter.reason||''}],reason:streams.length?'':[animefire.reason,streambetter.reason].filter(Boolean).join(' ')});
       }
       if (!/^\/api\/(catalog|tmdb)\//.test(url.pathname)) throw fail(404,'Página não encontrada.');
       const cache=globalThis.caches?.default;

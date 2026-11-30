@@ -1,5 +1,5 @@
 
-const PROVIDERS=[{id:'streambetter',name:'StreamBetter',role:'stream'}];
+const PROVIDERS=[{id:'animefire',name:'AnimeFire',role:'stream'},{id:'streambetter',name:'StreamBetter',role:'stream'}];
 export function isStreamBetterEmbed(source){
   try{
     const u=new URL(source?.url||'');
@@ -8,6 +8,9 @@ export function isStreamBetterEmbed(source){
       /^\/serie\/[1-9]\d{0,9}\/(?:0|[1-9]\d{0,3})\/[1-9]\d{0,4}$/.test(u.pathname) &&
       Number(u.pathname.split('/')[3])<=1000 && Number(u.pathname.split('/')[4])<=10000;
   }catch{return false;}
+}
+export function isAnimeFireSource(source){
+ try{const u=new URL(source?.url||'');return source?.kind==='direct'&&source?.providerId==='animefire'&&source?.type==='application/vnd.apple.mpegurl'&&u.protocol==='https:'&&u.hostname==='akumast.net'&&!u.username&&!u.password&&!u.port&&!u.hash&&u.pathname.startsWith('/i/')}catch{return false;}
 }
 
 /** O endpoint de episódio direto é documentado pelo StreamBetter; sem parâmetros inventados. */
@@ -20,7 +23,7 @@ export function directEpisodeEmbed(id,season,episode){
  return isStreamBetterEmbed(source)?source:null;
 }
 
-export function sourceKey(source){return isStreamBetterEmbed(source)?source.url:'';}
+export function sourceKey(source){return isStreamBetterEmbed(source)||isAnimeFireSource(source)?source.url:'';}
 function resultTtl(data){return data?.available?60000:5000;}
 export function createSourceLoader(request,now=Date.now,{schedule=setTimeout,cancel=clearTimeout}={}){
   const cache=new Map(),pending=new Map();
@@ -55,10 +58,10 @@ export function createSourceLoader(request,now=Date.now,{schedule=setTimeout,can
       const result=await source(`/api/playback?id=${encodeURIComponent(id)}&season=${encodeURIComponent(season)}&episode=${encodeURIComponent(episode)}&provider=auto`,fresh,current);
       const candidates=result.streams?.length?result.streams:result.embed?[result.embed]:[];
       const unique=new Map();
-      for(const item of candidates){if(!isStreamBetterEmbed(item))continue;const key=sourceKey(item);if(key&&!unique.has(key))unique.set(key,{...item,key});}
+      for(const item of candidates){if(!isStreamBetterEmbed(item)&&!isAnimeFireSource(item))continue;const key=sourceKey(item);if(key&&!unique.has(key))unique.set(key,{...item,key});}
       const streams=[...unique.values()];
       const response={ok:true,available:!!streams.length,streams,externalStreams:[],complete:true,pending:[],
-        providers:PROVIDERS.map(p=>({name:p.name,complete:true,available:streams.some(s=>s.providerId===p.id||p.id==='streambetter'&&isStreamBetterEmbed(s)),reason:''})),
+        providers:(result.providers||PROVIDERS).map(p=>({id:p.id,name:p.name,complete:true,available:streams.some(s=>s.providerId===p.id||p.id==='streambetter'&&isStreamBetterEmbed(s)),reason:p.reason||''})),
         reason:streams.length?'':result.reason||'Não foi possível preparar uma fonte de vídeo.'};
       if(!current.aborted)onUpdate(response);
       return response;

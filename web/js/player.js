@@ -51,7 +51,7 @@ export async function startMedia(video,alive=()=>true){
   }
 }
 
-// Media is embedded directly. CORS is required only for HLS.js and external captions.
+// AnimeFire HLS and StreamBetter embeds are selected through the playback source loader.
 export function mountWatchPlayer(host, options) {
   const o=options, e=escapeHTML, abort=new AbortController(), q=s=>host.querySelector(s);
   const externalDiscussion=host.parentElement?.querySelector('#discussion');

@@ -7,13 +7,14 @@ import {episodeEmbedUrl} from '../server/streambetter.js';
 import {contentSecurityPolicy} from '../server/media-policy.js';
 const txt=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 
-test('v28: only StreamBetter is present in playback providers, scripts and CSP',()=>{
- assert.deepEqual(providers().map(x=>x.id),['streambetter']);
+test('v28: AnimeFire and StreamBetter playback providers are configured',()=>{
+ assert.deepEqual(providers().map(x=>x.id),['animefire','streambetter']);
  assert.equal(episodeEmbedUrl(30984,1,3),'https://streambetter.lat/serie/30984/1/3');
- assert.doesNotMatch(contentSecurityPolicy(),/akumast/);
- assert.doesNotMatch(txt('web/_headers'),/akumast|shaka-player/);
- assert.doesNotMatch(txt('worker.js'),/animefirePlayback|animefireEnabled/);
- assert.doesNotMatch(txt('web/js/sources.js'),/animefire/i);
+ assert.match(contentSecurityPolicy(),/https:\/\/api\.animefire\.one/);
+ assert.match(contentSecurityPolicy(),/https:\/\/akumast\.net/);
+ assert.match(txt('web/_headers'),/akumast\.net/);
+ assert.match(txt('worker.js'),/animeFirePlayback/);
+ assert.match(txt('web/js/sources.js'),/isAnimeFireSource/);
 });
 test('v28: future TMDB dates do not disable listed episodes',()=>{
  const app=txt('web/js/app.js'),player=txt('web/js/player.js');

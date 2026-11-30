@@ -7,7 +7,7 @@ import {bindLiveSearch,rankSearchResults} from './live-search.js?v=11.0.0';
 import {preferredCaptionLocale} from './caption-language.js?v=9.6.1';
 import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.1.0';
 import { mountWatchPlayer } from './player.js?v=28.0.0';
-import {createSourceLoader,directEpisodeEmbed} from './sources.js?v=33.0.0';
+import {createSourceLoader} from './sources.js?v=39.0.0';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -469,7 +469,7 @@ function closeModal(){
 }
 function rememberEpisodeOpened(p,season,episode){
  const old=state.history.find(x=>Number(x.id)===Number(p.id)&&Number(x.season)===Number(season)&&Number(x.episode)===Number(episode));
- const entry={...p,...(old?{progress:old.progress||0,duration:old.duration||0}:{}),season:Number(season),episode:Number(episode),sourceKind:'embed',openedAt:new Date().toISOString()};
+  const entry={...p,...(old?{progress:old.progress||0,duration:old.duration||0}:{}),season:Number(season),episode:Number(episode),sourceKind:'auto',openedAt:new Date().toISOString()};
  state.history=[entry,...state.history.filter(x=>!(Number(x.id)===Number(p.id)&&Number(x.season)===Number(season)&&Number(x.episode)===Number(episode)))].slice(0,50);
  store.set(key('history'),state.history);
  refreshContinueSection();
@@ -490,10 +490,6 @@ async function openPlayer(episode,fromHistory=false){
  watchController=mountWatchPlayer($('#playback-body'),{
   title:p.title,season,episode,episodes:state.episodes,poster:img(p.backdrop_path,state.prefs.economy?'w780':'original'),autoplay:true,resume:previous?.progress||0,
   loadSource:options=>{
-   // A URL oficial do episódio é determinística: exibe o iframe imediatamente,
-   // enquanto o Worker confirma a fonte. Não há tentativa de controlar o iframe alheio.
-   const first=!options.fresh&&!options.signal?.aborted?directEpisodeEmbed(p.id,season,episode):null;
-   if(first)options.onUpdate?.({ok:true,available:true,streams:[first],complete:false,providers:[]});
    return loadPlayback(p.id,season,episode,options);
   },
   loadOpening:({duration,signal})=>api(`/api/opening?id=${p.id}&season=${season}&episode=${episode}&duration=${duration.toFixed(3)}`,{signal}),
