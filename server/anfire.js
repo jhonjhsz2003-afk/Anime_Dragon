@@ -3,7 +3,7 @@ const SITE='https://animefire.one';
 const CDN='akumast.net';
 const normalize=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const validId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(value);
-const safeUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash?u:null}catch{return null}};
+const safeUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash?u:null}catch{return null}};
 export async function animeFireJson(path,signal){
  const response=await fetch(new URL(path,API),{headers:{Accept:'application/json',Referer:SITE+'/',Origin:SITE,'Accept-Language':'pt-BR,pt;q=0.9,en;q=0.7'},signal,redirect:'error'});
  if(!response.ok)throw Object.assign(new Error(`AnimeFire HTTP ${response.status}`),{status:response.status===404?404:502});
@@ -63,5 +63,9 @@ export async function animeFirePlayback(anime,season,episode,episodeId=''){
   if(returnedAnimeId!==validAnimeId||returnedSeason!==Number(season)||returnedEpisode!==Number(episode))return {streams:[],reason:'O episódio não corresponde ao anime ou número selecionado.'};
   const streams=(playback?.streams||[]).filter(row=>!row?.is_offline&&typeof row?.url==='string').map((row,index)=>{const u=safeUrl(row.url);if(!u||u.hostname!==CDN||!u.pathname.startsWith('/i/'))return null;const audio=row.audio==='dublado'?'Dublado':'Legendado',chapters=(Array.isArray(row.chapters)?row.chapters:[]).map(chapter=>({type:String(chapter?.type||'').slice(0,40),start:Number(chapter?.start),end:Number(chapter?.end)})).filter(chapter=>chapter.type&&Number.isFinite(chapter.start)&&Number.isFinite(chapter.end)&&chapter.start>=0&&chapter.end>chapter.start);return {kind:'direct',url:u.href,type:'application/vnd.apple.mpegurl',name:`AnimeFire · ${audio}${row.is_mtl?' · tradução automática':''} · ${index+1}`,providerId:'animefire',chapters,headers:{Referer:SITE+'/'}}}).filter(Boolean);
   return {streams,reason:streams.length?'':'Não há fonte online compatível para este episódio.'};
- }catch(error){return {streams:[],reason:error?.name==='TimeoutError'?'A consulta ao AnimeFire demorou demais.':'Não foi possível consultar o AnimeFire agora.'}}
+ }catch(error){
+  const message=String(error?.message||'').replace(/[\r\n]+/g,' ').slice(0,180);
+  const reason=error?.name==='TimeoutError'?'A consulta ao AnimeFire demorou demais.':error?.status?`AnimeFire respondeu com erro HTTP ${error.status}.`:error instanceof SyntaxError?'A API AnimeFire retornou uma resposta inválida.':error?.name==='TypeError'?'Não foi possível conectar à API AnimeFire.':message?`Falha ao consultar AnimeFire: ${message}`:'Não foi possível consultar o AnimeFire agora.';
+  return {streams:[],reason};
+ }
 }

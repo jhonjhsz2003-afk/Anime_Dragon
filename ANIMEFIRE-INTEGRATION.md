@@ -1,51 +1,51 @@
-# Integração AnimeDragon ↔ AnimeFire
+﻿# IntegraÃ§Ã£o AnimeDragon â†” AnimeFire
 
-## Origem do conteúdo
+## Origem do conteÃºdo
 
-O Worker do AnimeDragon consulta somente `https://api.animefire.one` para catálogo, detalhes, temporadas, episódios e fontes de reprodução. A API é consultada por GET no módulo `server/anfire.js`.
+O Worker do AnimeDragon consulta somente `https://api.animefire.one` para catÃ¡logo, detalhes, temporadas, episÃ³dios e fontes de reproduÃ§Ã£o. A API Ã© consultada por GET no mÃ³dulo `server/anfire.js`.
 
-A integração DragonGIF permanece separada e continua disponível para GIFs, stickers e avatares. Não enviar dados do AnimeDragon para AnimeFire.
+A integraÃ§Ã£o DragonGIF permanece separada e continua disponÃ­vel para GIFs, stickers e avatares. NÃ£o enviar dados do AnimeDragon para AnimeFire.
 
 ## Rotas internas do AnimeDragon
 
-Todas as rotas abaixo são do próprio domínio do AnimeDragon:
+Todas as rotas abaixo sÃ£o do prÃ³prio domÃ­nio do AnimeDragon:
 
 | Rota | Uso |
 |---|---|
-| `GET /api/catalog/home` | Destaques, tendências, populares e episódios recentes |
+| `GET /api/catalog/home` | Destaques, tendÃªncias, populares e episÃ³dios recentes |
 | `GET /api/catalog/search?q=nome&page=1` | Pesquisa de animes |
-| `GET /api/catalog/discover?page=1&genre=...&audio=...` | Explorar catálogo |
-| `GET /api/catalog/tv/{animeId}` | Detalhes, temporadas e recomendações |
-| `GET /api/catalog/tv/{animeId}/season/{season}` | Episódios de uma temporada |
-| `GET /api/catalog/tv/{animeId}/recommendations` | Recomendações do AnimeFire |
+| `GET /api/catalog/discover?page=1&genre=...&audio=...` | Explorar catÃ¡logo |
+| `GET /api/catalog/tv/{animeId}` | Detalhes, temporadas e recomendaÃ§Ãµes |
+| `GET /api/catalog/tv/{animeId}/season/{season}` | EpisÃ³dios de uma temporada |
+| `GET /api/catalog/tv/{animeId}/recommendations` | RecomendaÃ§Ãµes do AnimeFire |
 | `GET /api/catalog/tv/{animeId}/videos` | Metadado de trailer fornecido pela API, se existir |
-| `GET /api/playback?id={animeId}&season={n}&episode={n}&episodeId={episodeId}&provider=animefire` | Fontes do episódio selecionado |
+| `GET /api/playback?id={animeId}&season={n}&episode={n}&episodeId={episodeId}&provider=animefire` | Fontes do episÃ³dio selecionado |
 | `GET /api/playback/providers` | Provedores habilitados no player |
 
 ## IDs
 
-- `animeId` é um identificador opaco de texto do AnimeFire. Não converter para número.
-- `episodeId` é o ID opaco do episódio. Preferir enviá-lo ao player para evitar ambiguidades entre temporadas ou episódios especiais.
-- `episode_number` e `season_number` são números de exibição/organização; não substituem o ID do episódio.
-- O D1 do AnimeDragon armazena `anime_id` como texto para comentários, reações, coleções e progresso.
+- `animeId` Ã© um identificador opaco de texto do AnimeFire. NÃ£o converter para nÃºmero.
+- `episodeId` Ã© o ID opaco do episÃ³dio. Preferir enviÃ¡-lo ao player para evitar ambiguidades entre temporadas ou episÃ³dios especiais.
+- `episode_number` e `season_number` sÃ£o nÃºmeros de exibiÃ§Ã£o/organizaÃ§Ã£o; nÃ£o substituem o ID do episÃ³dio.
+- O D1 do AnimeDragon armazena `anime_id` como texto para comentÃ¡rios, reaÃ§Ãµes, coleÃ§Ãµes e progresso.
 
 ## Dados que continuam exclusivos do AnimeDragon
 
 As rotas `/api/community/*` e `/api/auth/*` usam o D1 do AnimeDragon. Permanecem no segundo site:
 
-- contas, sessões e perfis;
-- comentários de animes e episódios, respostas e reações;
+- contas, sessÃµes e perfis;
+- comentÃ¡rios de animes e episÃ³dios, respostas e reaÃ§Ãµes;
 - favoritos, listas e status da biblioteca;
-- histórico, progresso e atividade.
+- histÃ³rico, progresso e atividade.
 
-Essas operações não são enviadas ao AnimeFire. O Worker consulta detalhes do AnimeFire apenas para validar a existência do anime quando necessário.
+Essas operaÃ§Ãµes nÃ£o sÃ£o enviadas ao AnimeFire. O Worker consulta detalhes do AnimeFire apenas para validar a existÃªncia do anime quando necessÃ¡rio.
 
-## Reprodução e abertura
+## ReproduÃ§Ã£o e abertura
 
-O player aceita apenas streams HTTPS do host aprovado `akumast.net`, no caminho `/i/`, retornados pela resposta do AnimeFire. Fontes offline ou hosts diferentes são ignorados.
+O player aceita apenas streams HTTPS do host aprovado `akumast.net`, no caminho `/i/`, retornados pela resposta do AnimeFire. Fontes offline ou hosts diferentes sÃ£o ignorados.
 
-Os capítulos retornados junto ao stream são preservados. O botão de pular abertura usa capítulos do tipo `Intro` ou `Opening`; não consulta AniSkip nem outro serviço externo.
+Os capÃ­tulos retornados junto ao stream sÃ£o preservados. O botÃ£o de pular abertura usa capÃ­tulos do tipo `Intro` ou `Opening`; nÃ£o consulta AniSkip nem outro serviÃ§o externo.
 
 ## GIFs
 
-DragonGIF continua como integração independente. A política de segurança permite a API AnimeFire, o host de streams AnimeFire e a URL pública configurada do DragonGIF. Não há integração ativa com TMDB, AniList, AniSkip ou StreamBetter para catálogo/episódios/reprodução.
+DragonGIF continua como integraÃ§Ã£o independente. A polÃ­tica de seguranÃ§a permite a API AnimeFire, o host de streams AnimeFire e a URL pÃºblica configurada do DragonGIF. NÃ£o hÃ¡ integraÃ§Ã£o ativa com TMDB, AniList, AniSkip ou provedor de incorporação externo para catÃ¡logo/episÃ³dios/reproduÃ§Ã£o.
