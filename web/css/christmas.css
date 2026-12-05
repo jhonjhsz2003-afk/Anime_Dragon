@@ -1,0 +1,21 @@
+/* AnimeDragon Christmas theme v43.1 */
+html.christmas-theme{--holiday-red:#a92e3b;--holiday-green:#2f9b71;--holiday-gold:#e6c477}
+html.christmas-theme body{background-image:radial-gradient(ellipse at 50% -20%,#183a36 0%,transparent 48%),linear-gradient(180deg,#07131a,#050a13 55%,#080d16)}
+html.christmas-theme .topbar{border-bottom:1px solid #b58a4c55;box-shadow:0 5px 25px #b52b3a18}
+html.christmas-theme .brand-wordmark .brand-dragon{color:#e9c77b}
+html.christmas-theme .primary{background:linear-gradient(135deg,#b52f42,#8f2338);border-color:#e0a45b}
+html.christmas-theme .section-head h2:before{content:"✦";color:#d7b56d;margin-right:9px}
+html.christmas-theme .hero{box-shadow:0 0 0 1px #b98a4d55,0 18px 60px #b52b3a16}
+html.christmas-theme .card:hover{filter:drop-shadow(0 0 12px #c49a4a30)}
+.christmas-snow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+.snowflake{position:absolute;top:-28px;color:#fff;text-shadow:0 0 7px #dff5ff;will-change:transform;animation:snow-fall linear infinite}
+@keyframes snow-fall{0%{transform:translate3d(0,-4vh,0) rotate(0)}50%{transform:translate3d(var(--drift),52vh,0) rotate(180deg)}100%{transform:translate3d(calc(var(--drift)*-.45),108vh,0) rotate(360deg)}}
+.christmas-theme body:before{content:"";position:fixed;z-index:79;pointer-events:none;top:0;left:0;right:0;height:5px;background:repeating-linear-gradient(90deg,#b52f42 0 18px,#d7b56d 18px 23px,#287b5b 23px 41px,#d7b56d 41px 46px);box-shadow:0 2px 12px #d7b56d55}
+.watch-eye{position:absolute;z-index:5;right:8px;bottom:8px;display:flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #d8e8f3a8;border-radius:20px;background:#071522df;color:#dcecf8;font-size:12px;line-height:1;backdrop-filter:blur(8px);cursor:pointer;box-shadow:0 3px 12px #0008;transition:background .18s,border-color .18s,transform .18s}
+.watch-eye:hover{transform:translateY(-1px);border-color:#e5c77e;background:#173a36}
+.watch-eye b{font-size:10px;font-variant-numeric:tabular-nums}
+.watch-eye.is-watched{background:#176b4eeb;border-color:#9fe3b8;color:#fff}
+.watch-eye[aria-busy=true]{opacity:.55;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.christmas-snow{display:none}.watch-eye{transition:none}}
+
+#app{position:relative;z-index:1}

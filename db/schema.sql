@@ -198,3 +198,5 @@ CREATE TABLE IF NOT EXISTS user_appearance_v28(user_id TEXT PRIMARY KEY,name_col
 
 -- Decorações do perfil v29, mantidas separadas das tabelas legadas
 CREATE TABLE IF NOT EXISTS profile_stickers_v29(user_id TEXT PRIMARY KEY,stickers TEXT NOT NULL DEFAULT '[]');
+
+CREATE TABLE IF NOT EXISTS anime_watched (user_id TEXT NOT NULL, anime_id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(user_id, anime_id));

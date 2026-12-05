@@ -134,7 +134,8 @@ export const schema = [
 
 
 
- `CREATE TABLE IF NOT EXISTS anime_library(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('favorite','watchlater','watching','completed','paused','dropped')),created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,kind))`,
+`CREATE TABLE IF NOT EXISTS anime_watched(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id))`,
+  `CREATE TABLE IF NOT EXISTS anime_library(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('favorite','watchlater','watching','completed','paused','dropped')),created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,kind))`,
 
  `CREATE UNIQUE INDEX IF NOT EXISTS library_status_unique ON anime_library(user_id,anime_id) WHERE kind IN ('watching','completed','paused','dropped')`,
 

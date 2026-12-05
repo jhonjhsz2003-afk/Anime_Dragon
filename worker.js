@@ -6,7 +6,7 @@ import {contentSecurityPolicy} from './server/media-policy.js';
 import {media} from './server/media.js';
 import {providers} from './server/providers.js';
 
-const CATALOG_VERSION='catalog-v2';
+const CATALOG_VERSION='catalog-v3';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const pageNumber=value=>Math.min(500,Math.max(1,Math.trunc(Number(value))||1));
 export const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
@@ -39,10 +39,29 @@ async function catalog(request){
   return {ok:true,results:rows(payload),page:Number(payload?.meta?.current_page)||page,totalPages:Math.min(500,Number(payload?.meta?.last_page)||0)};
  }
  if(path==='/api/catalog/releases'){
-  const home=await catalogSourceJson('/home?v=3'),heroes=home?.data?.hero?.items||[],items=[];
-  for(const row of heroes.slice(0,20)){try{const item=(await catalogSourceDetail(row.id)).item,next=item.next_episode_to_air;if(!next?.air_date)continue;items.push({key:`${item.id}:episode:${next.season_number}:${next.episode_number}:${next.air_date}`,kind:'episode',air_date:next.air_date,season_number:next.season_number,episode_number:next.episode_number,episode_name:next.name||'',anime:item});}catch{}}
-  const page=pageNumber(url.searchParams.get('page'));return {ok:true,items:page===1?items:[],asOf:new Date().toISOString().slice(0,10),from:new Date().toISOString().slice(0,10),timeZone:'UTC',source:'catalog',page,totalPages:items.length?1:0,hasMore:false,summary:url.searchParams.get('summary')==='1'};
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const validDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+  const home=await catalogSourceJson('/home?v=3');
+  const carousels=home?.data?.carousels||[];
+  const raw=[...(home?.data?.hero?.items||[]),...carousels.flatMap(row=>row?.items||[])];
+  // Usa todos os carrosséis da resposta inicial, evitando chamadas extras
+  // que poderiam exceder o orçamento de subrequests do Worker.
+  const candidates=new Map();
+  for(const row of raw){const card=row?.anime||row?.anime_card||row?.card||row;if(card?.id&&/^[A-Za-z0-9_-]{1,80}$/.test(String(card.id))&&!candidates.has(String(card.id)))candidates.set(String(card.id),sourceCardToCatalog(card));}
+  const page=pageNumber(url.searchParams.get('page')),summary=url.searchParams.get('summary')==='1';
+  const events=[];
+  const add=(item,kind,date,season=null,episode=null,name='')=>{if(!validDate(date)||date<=today)return;events.push({key:`${item.id}:${kind}:${season??'x'}:${episode??'x'}:${date}`,kind,air_date:date,season_number:season,episode_number:episode,episode_name:String(name||''),anime:item});};
+  if(summary){for(const item of candidates.values())add(item,'series',item.first_air_date);}
+  else {
+   const rows=[...candidates.values()].slice(0,36);let cursor=0;
+   const workers=Array.from({length:Math.min(6,rows.length)},async()=>{while(cursor<rows.length){const item=rows[cursor++];try{const detail=(await catalogSourceDetail(item.id)).item;add(detail,'series',detail.first_air_date);for(const season of detail.seasons||[])add(detail,'season',season.air_date,Number(season.season_number),null,season.name);const next=detail.next_episode_to_air;if(next)add(detail,'episode',next.air_date,Number(next.season_number),Number(next.episode_number),next.name);}catch{}}});
+   await Promise.all(workers);
+  }
+  const priority={series:0,season:1,episode:2},unique=new Map();for(const event of events)if(!unique.has(event.key))unique.set(event.key,event);
+  const items=[...unique.values()].sort((a,b)=>a.air_date.localeCompare(b.air_date)||priority[a.kind]-priority[b.kind]||String(a.anime.title).localeCompare(String(b.anime.title),'pt-BR'));
+  return {ok:true,items:page===1?items:[],asOf:today,from:new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString().slice(0,10),timeZone:'America/Sao_Paulo',source:'catalog',page,totalPages:items.length?1:0,hasMore:false,summary,phase:summary?'summary':'complete',partial:false,resolvedIds:[]};
  }
+
  const detail=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})$/);
  if(detail)return {ok:true,item:(await catalogSourceDetail(detail[1])).item};
  const season=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/season\/(\d{1,4})$/);
@@ -70,7 +89,7 @@ async function catalog(request){
       if (url.pathname.startsWith('/api/community/')) return await community(request,env,animeDetail);
       if (url.pathname.startsWith('/api/auth/')) return await auth(request,env);
       if (request.method !== 'GET') return json({ok:false,error:'Método não permitido.'},405,{Allow:'GET'});
-      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'42.0.0',catalogVersion:CATALOG_VERSION,playbackProviders:providers().map(({id})=>id)});
+      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'43.1.0',catalogVersion:CATALOG_VERSION,playbackProviders:providers().map(({id})=>id)});
       if(url.pathname==='/api/subtitles')return json({ok:true,available:false,subtitles:[],reason:'As legendas são fornecidas pela fonte de vídeo, quando disponíveis.'});
       if (url.pathname === '/api/playback/providers') return json({ok:true,providers:providers(env).map(({id,name,role})=>({id,name,role}))});
       if (url.pathname === '/api/playback') {

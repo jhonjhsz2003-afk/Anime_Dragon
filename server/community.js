@@ -37,6 +37,19 @@ export async function community(request, env, validateAnime) {
 
  const u=new URL(request.url), user=await getUser(request,env);
 
+ if(u.pathname==='/api/community/watched' && request.method==='GET'){
+   const ids=[...new Set((u.searchParams.get('ids')||'').split(',').map(x=>x.trim()).filter(x=>/^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(0,60);
+   if(!ids.length)return json({ok:true,items:[]});
+   const placeholders=ids.map(()=>'?').join(',');
+   const [counts,mine]=await Promise.all([
+     env.DB.prepare('SELECT anime_id,COUNT(*) total FROM anime_watched WHERE anime_id IN ('+placeholders+') GROUP BY anime_id').bind(...ids).all(),
+     user?env.DB.prepare('SELECT anime_id FROM anime_watched WHERE user_id=? AND anime_id IN ('+placeholders+')').bind(user.id,...ids).all():{results:[]}
+   ]);
+   const totals=new Map((counts.results||[]).map(x=>[String(x.anime_id),Number(x.total)||0]));
+   const marked=new Set((mine.results||[]).map(x=>String(x.anime_id)));
+   return json({ok:true,items:ids.map(id=>({id,count:totals.get(id)||0,watched:marked.has(id)}))});
+ }
+
  const profileMatch=u.pathname.match(/^\/api\/community\/profile\/([a-zA-Z0-9-]{1,80})$/);
 
  if(profileMatch){
@@ -164,11 +177,14 @@ export async function community(request, env, validateAnime) {
    return json({ok:true,participating:payload.participate});
  }
 
- const match=u.pathname.match(/^\/api\/community\/(\d+)$/);
+ const match=u.pathname.match(/^\/api\/community\/([A-Za-z0-9_-]{1,80})$/);
 
  if(!match)throw fail(404,'Página não encontrada.');
 
- const animeId=Number(match[1]);if(!Number.isSafeInteger(animeId)||animeId<1)throw fail(400,'Anime inválido.');
+ // IDs da origem do catálogo são opacos: podem conter letras, números, _ ou -.
+ // Não converter para Number evita que comentários e coleções retornem 404
+ // ou sejam associados a um ID diferente do anime exibido.
+ const animeId=match[1];
 
  if(request.method==='GET') {
 
@@ -241,7 +257,11 @@ export async function community(request, env, validateAnime) {
 
  const now=new Date().toISOString();
 
- if(d.action==='reaction') {
+ if(d.action==='watched') {
+   if(typeof d.enabled!=='boolean')throw fail(400,'Estado involido.');
+   if(d.enabled)await env.DB.prepare('INSERT OR IGNORE INTO anime_watched(user_id,anime_id,created_at) VALUES(?,?,?)').bind(user.id,animeId,now).run();
+   else await env.DB.prepare('DELETE FROM anime_watched WHERE user_id=? AND anime_id=?').bind(user.id,animeId).run();
+ } else if(d.action==='reaction') {
 
    if(![-1,0,1].includes(d.value))throw fail(400,'Reação inválida.');
 

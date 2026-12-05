@@ -6,8 +6,8 @@ import {mountDiscussion} from './discussion.js?v=38.0.0';
 import {bindLiveSearch,rankSearchResults} from './live-search.js?v=11.0.0';
 import {preferredCaptionLocale} from './caption-language.js?v=9.6.1';
 import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.1.0';
-import { mountWatchPlayer } from './player.js?v=42.0.0';
-import {createSourceLoader} from './sources.js?v=42.0.0';
+import { mountWatchPlayer } from './player.js?v=43.0.0';
+import {createSourceLoader} from './sources.js?v=43.0.0';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -83,14 +83,20 @@ const loadPlayback=createSourceLoader(api);
 const warmCatalog=createIntentPreloader(api);
 const post=(path,data)=>api(path,{method:'POST',body:JSON.stringify(data)});
 document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('document-hidden',document.hidden));
-function applyPrefs(){document.documentElement.classList.toggle('reduce-motion',!state.prefs.motion);document.documentElement.classList.toggle('data-saver',!!state.prefs.economy)}
+function initChristmasDecor(){
+ if(document.querySelector('.christmas-snow'))return;
+ const layer=document.createElement('div');layer.className='christmas-snow';layer.setAttribute('aria-hidden','true');
+ const count=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:38;
+ for(let i=0;i<count;i++){const flake=document.createElement('i');flake.className='snowflake';flake.textContent=i%4===0?'*':'·';flake.style.left=(Math.random()*100)+'%';flake.style.animationDuration=(10+Math.random()*15)+'s';flake.style.animationDelay=(-Math.random()*24)+'s';flake.style.setProperty('--drift',(Math.random()*90-45)+'px');flake.style.opacity=String(.25+Math.random()*.65);flake.style.fontSize=(7+Math.random()*13)+'px';layer.append(flake);}
+ document.body.append(layer);document.documentElement.classList.add('christmas-theme');
+}function applyPrefs(){document.documentElement.classList.toggle('reduce-motion',!state.prefs.motion);document.documentElement.classList.toggle('data-saver',!!state.prefs.economy)}
 function imageTag(p,{size='w500',eager=false,cls='poster'}={}){
  const economy=state.prefs.economy,small=size==='w185',width=economy?'w185':size;
  const variants=small?[185,342,500]:[342,500,780];
  const sizes=small?'80px':'(max-width: 600px) calc((100vw - 44px) / 2), (max-width: 1000px) 240px, 260px';
  return `<img class="${cls}" src="${img(p.poster_path,width)}" ${p.poster_path&&!economy?`srcset="${variants.map(n=>`${img(p.poster_path,'w'+n)} ${n}w`).join(', ')}" sizes="${sizes}"`:''} width="500" height="750" loading="${eager?'eager':'lazy'}" decoding="async" ${eager?'fetchpriority="high"':''} alt="${esc(p.title)}">`;
 }
-function card(p){return `<button type="button" class="card" data-id="${p.id}" aria-label="Ver ${esc(p.title)}"><div class="poster-wrap">${imageTag(p)}<span class="card-score">★ ${rating(p)}</span><span class="card-play">▶</span>${p.last_episode_to_air?.air_date?`<span class="release-tag">EP. ${p.last_episode_to_air.episode_number} · ${esc(p.last_episode_to_air.air_date.slice(5).split('-').reverse().join('/'))}</span>`:''}</div><div class="card-body"><div class="card-title">${esc(p.title)}</div><div class="card-sub">${year(p)} <span>•</span> Anime</div></div></button>`}
+function card(p){return `<button type="button" class="card" data-id="${p.id}" aria-label="Ver ${esc(p.title)}"><div class="poster-wrap">${imageTag(p)}<span class="watch-eye" role="button" tabindex="0" data-watch-id="${p.id}" aria-label="Marcar como assistido" title="Ja assisti">&#128065; <b data-watch-count="${p.id}">0</b></span><span class="card-score">★ ${rating(p)}</span><span class="card-play">▶</span>${p.last_episode_to_air?.air_date?`<span class="release-tag">EP. ${p.last_episode_to_air.episode_number} · ${esc(p.last_episode_to_air.air_date.slice(5).split('-').reverse().join('/'))}</span>`:''}</div><div class="card-body"><div class="card-title">${esc(p.title)}</div><div class="card-sub">${year(p)} <span>•</span> Anime</div></div></button>`}
 function skeletons(){return `<div class="catalog-grid" aria-label="Carregando animes" aria-busy="true">${Array.from({length:8},()=>'<div class="card skeleton"><div class="poster"></div><div class="card-body">&nbsp;</div></div>').join('')}</div>`}
 const empty=(title,text='',button='')=>`<div class="empty"><span class="empty-symbol">${icon('anime')}</span><h3>${title}</h3><p>${text}</p>${button}</div>`;
 function section(id,title,subtitle,items,{renderer=card,link=''}={}){
@@ -273,8 +279,15 @@ function updateSavedState(id,enabled){
   button.setAttribute('aria-label',enabled?'Remover de assistir depois':'Salvar para assistir depois');
  });
 }
-function bindCards(){$$('[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,season=b.dataset.season?Number(b.dataset.season):undefined,episode=Number(b.dataset.episode);void openDetails(id,season,b.dataset.episodeId&&Number.isSafeInteger(episode)&&episode>0?episode:null)});$$('[data-list]').forEach(b=>b.onclick=()=>toggleList(b.dataset.list))}
-function beginCatalogSearch(q){
+function bindCards(){bindWatchedEyes();if(!window.__watchCountsTimer)window.__watchCountsTimer=setInterval(()=>{if(!document.hidden)void refreshWatchedCounts();},30000);$$('[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,season=b.dataset.season?Number(b.dataset.season):undefined,episode=Number(b.dataset.episode);void openDetails(id,season,b.dataset.episodeId&&Number.isSafeInteger(episode)&&episode>0?episode:null)});$$('[data-list]').forEach(b=>b.onclick=()=>toggleList(b.dataset.list))}
+async function refreshWatchedCounts(root=document){
+ const nodes=[...root.querySelectorAll('[data-watch-id]')];const ids=[...new Set(nodes.map(n=>n.dataset.watchId).filter(Boolean))];
+ for(let i=0;i<ids.length;i+=50){try{const d=await api('/api/community/watched?ids='+encodeURIComponent(ids.slice(i,i+50).join(',')));for(const item of d.items||[]){for(const n of root.querySelectorAll('[data-watch-id]'))if(n.dataset.watchId===String(item.id)){n.classList.toggle('is-watched',!!item.watched);n.setAttribute('aria-pressed',String(!!item.watched));const count=n.querySelector('[data-watch-count]');if(count)count.textContent=String(Number(item.count)||0);}}}catch{}}
+}
+function bindWatchedEyes(root=document){
+ root.querySelectorAll('[data-watch-id]').forEach(b=>{if(b.dataset.watchBound)return;b.dataset.watchBound='1';const toggle=async e=>{e.preventDefault();e.stopPropagation();if(!state.user){toast('Entre na sua conta para marcar animes como assistidos.');nav('entrar');return;}const enabled=!b.classList.contains('is-watched');b.setAttribute('aria-busy','true');try{await post('/api/community/'+encodeURIComponent(b.dataset.watchId),{action:'watched',enabled});b.classList.toggle('is-watched',enabled);b.setAttribute('aria-pressed',String(enabled));await refreshWatchedCounts(root);}catch(err){toast(err.message,'err');}finally{b.removeAttribute('aria-busy');}};b.addEventListener('click',toggle);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggle(e);}});});
+ void refreshWatchedCounts(root);
+}function beginCatalogSearch(q){
  releasesController?.destroy();releasesController=null;localGalleryController?.destroy();localGalleryController=null;
  closeModal();
  ++renderVersion;clearInterval(heroTimer);stopHeroPreview();
@@ -369,9 +382,20 @@ function setModal(content,watch=false){
 }
 const closeButton=()=>'';
 document.addEventListener('click',event=>{const link=event.target.closest?.('a[href="#entrar"],a[href="#cadastro"]');if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();openAccount(link.getAttribute('href')==='#entrar');},true);
+function trailerVideoId(p){
+ const raw=typeof p?.primary?.trailer==='string'?p.primary.trailer:(p?.primary?.trailer?.url||p?.primary?.trailer?.link||'');
+ if(!raw)return '';
+ try{const url=new URL(raw);if(!['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be'].includes(url.hostname))return '';const id=url.hostname.includes('youtu.be')?url.pathname.split('/').filter(Boolean)[0]:url.searchParams.get('v')||url.pathname.split('/').filter(Boolean).at(-1);return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:'';}catch{return /^[A-Za-z0-9_-]{11}$/.test(raw)?raw:'';}
+}
+function openTrailerDialog(p){
+ const id=trailerVideoId(p);if(!id)return;
+ document.querySelector('.anime-trailer-dialog')?.remove();
+ const dialog=document.createElement('dialog');dialog.className='anime-trailer-dialog';dialog.innerHTML=`<header class="anime-trailer-heading"><h3>Trailer · ${esc(p.title)}</h3><button type="button" class="trailer-close">Fechar</button></header><div class="anime-trailer-player"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="Trailer de ${esc(p.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+ document.body.append(dialog);const close=()=>{dialog.close();dialog.remove()};dialog.querySelector('.trailer-close').onclick=close;dialog.addEventListener('click',event=>{if(event.target===dialog)close()});dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+}
 function detailHero(p){
- const seasons=(p.seasons||[]).filter(s=>s.season_number>0&&s.episode_count!==0),overview=esc(p.overview||'Sinopse ainda não disponível.');
- return `<section class="detail-hero">${p.backdrop_path?`<img class="detail-hero-art" src="${img(p.backdrop_path,state.prefs.economy?'w780':'w1280')}" ${state.prefs.economy?'':`srcset="${img(p.backdrop_path,'w780')} 780w, ${img(p.backdrop_path,'w1280')} 1280w, ${img(p.backdrop_path,'original')} 1920w" sizes="100vw"`} width="1920" height="1080" alt="" decoding="async" fetchpriority="high">`:''}<div class="detail-copy"><div class="detail-identity"><span class="eyebrow">ANIME · ${year(p)}</span><h2 id="detail-title">${esc(p.title)}</h2>${p.original_title&&p.original_title!==p.title?`<p class="detail-original-title">${esc(p.original_title)}</p>`:''}<div class="genre-tags">${(p.genres||[]).map(g=>`<span>${esc(g.name)}</span>`).join('')}</div><div class="detail-primary-actions"><button class="primary" id="detail-watch" disabled>▶ Assistir</button><button class="secondary" id="share-anime" aria-label="Compartilhar anime">${icon('share')}</button></div><div id="anime-actions" class="anime-actions"></div></div><div class="detail-context"><details class="detail-synopsis"><summary><span class="synopsis-excerpt">${overview}</span><span class="synopsis-expand">Ler sinopse completa ${icon('right')}</span><span class="synopsis-collapse">Recolher sinopse ${icon('left')}</span></summary><p class="synopsis">${overview}</p></details><div class="meta"><span class="detail-rating">★ ${rating(p)}</span><span>${year(p)}</span>${seasons.length>1?`<span>${seasons.length} temporadas</span>`:''}<span>${p.number_of_episodes||0} episódios</span></div></div></div></section>`;
+ const seasons=(p.seasons||[]).filter(s=>s.season_number>0&&s.episode_count!==0),overview=esc(p.overview||'Sinopse ainda não disponível.'),trailer=trailerVideoId(p);
+ return `<section class="detail-hero">${p.backdrop_path?`<img class="detail-hero-art" src="${img(p.backdrop_path,state.prefs.economy?'w780':'w1280')}" ${state.prefs.economy?'':`srcset="${img(p.backdrop_path,'w780')} 780w, ${img(p.backdrop_path,'w1280')} 1280w, ${img(p.backdrop_path,'original')} 1920w" sizes="100vw"`} width="1920" height="1080" alt="" decoding="async" fetchpriority="high">`:''}<div class="detail-copy"><div class="detail-identity"><span class="eyebrow">ANIME · ${year(p)}</span><h2 id="detail-title">${esc(p.title)}</h2>${p.original_title&&p.original_title!==p.title?`<p class="detail-original-title">${esc(p.original_title)}</p>`:''}<div class="genre-tags">${(p.genres||[]).map(g=>`<span>${esc(g.name)}</span>`).join('')}</div><div class="detail-primary-actions"><button class="primary" id="detail-watch" disabled>▶ Assistir</button>${trailer?'<button class="secondary detail-trailer-button" id="detail-trailer">▶ Trailer</button>':''}<button class="secondary" id="share-anime" aria-label="Compartilhar anime">${icon('share')}</button></div><div id="anime-actions" class="anime-actions"></div></div><div class="detail-context"><details class="detail-synopsis"><summary><span class="synopsis-excerpt">${overview}</span><span class="synopsis-expand">Ler sinopse completa ${icon('right')}</span><span class="synopsis-collapse">Recolher sinopse ${icon('left')}</span></summary><p class="synopsis">${overview}</p></details><div class="meta"><span class="detail-rating">★ ${rating(p)}</span><span>${year(p)}</span>${seasons.length>1?`<span>${seasons.length} temporadas</span>`:''}<span>${p.number_of_episodes||0} episódios</span></div></div></div></section>`;
 }
 async function openDetails(id,preferredSeason,discussionEpisode=null,fromBack=false){
  void loadPlayback.prepare().catch(()=>{});
@@ -391,7 +415,7 @@ async function openDetails(id,preferredSeason,discussionEpisode=null,fromBack=fa
   const seasonControl=regular.length>1?`<label class="season-picker"><span class="sr-only">Escolher temporada</span><select id="season-select">${[...regular,...(special?[special]:[])].map(s=>`<option value="${s.season_number}" ${s.season_number===state.season?'selected':''}>${s.season_number?`Temporada ${s.season_number}`:'Especiais'}${s.episode_count?` · ${s.episode_count} episódios`:''}</option>`).join('')}</select></label>`:'';
   const specialControl=special&&regular.length===1?`<button type="button" class="season-chip" data-season-choice="${regular[0].season_number}" aria-pressed="${state.season===regular[0].season_number}">Episódios</button><button type="button" class="season-chip" data-season-choice="0" aria-pressed="${state.season===0}">Especiais</button>`:'';
   setModal(`${detailHero(p)}<div class="detail-tabs" role="tablist" aria-label="Informações do anime"><button id="detail-tab-episodes" role="tab" aria-selected="true" aria-controls="detail-panel-episodes">Episódios</button><button id="detail-tab-related" role="tab" tabindex="-1" aria-selected="false" aria-controls="similar-animes">Relacionados</button><button id="detail-tab-comments" role="tab" tabindex="-1" aria-selected="false" aria-controls="discussion">Comentários</button></div><section class="detail-episodes" id="detail-panel-episodes" role="tabpanel" aria-labelledby="detail-tab-episodes"><div class="episodes-heading"><div><span class="eyebrow">CONTINUE A HISTÓRIA</span><h3>Episódios</h3></div>${seasonControl||specialControl?`<div class="season-controls">${seasonControl}${specialControl}</div>`:''}</div><div class="episode-toolbar"><label class="episode-search">${icon('search')}<input id="episode-search" type="search" placeholder="Buscar episódio por número ou nome" aria-label="Buscar episódio" autocomplete="off"></label><button type="button" class="episode-sort" id="episode-order" value="asc" aria-pressed="false" aria-label="Inverter ordem dos episódios">↓ Do primeiro ao último</button></div><div id="episodes" aria-live="polite"></div></section><section id="similar-animes" class="similar-section" role="tabpanel" aria-labelledby="detail-tab-related" hidden></section><section id="discussion" class="discussion-section" role="tabpanel" aria-labelledby="detail-tab-comments" hidden></section>`);
-  bindDetailTabs();mountCommunity(p.id,discussionEpisode===null?null:{season:state.season,episode:discussionEpisode});loadSimilar(p.id,version);void enrichDetails(p,version);bindCards();$('#share-anime').onclick=()=>shareAnime(p);
+  bindDetailTabs();mountCommunity(p.id,discussionEpisode===null?null:{season:state.season,episode:discussionEpisode});loadSimilar(p.id,version);void enrichDetails(p,version);bindCards();$('#share-anime').onclick=()=>shareAnime(p);$('#detail-trailer')?.addEventListener('click',()=>openTrailerDialog(p));
   const select=$('#season-select');if(select)select.onchange=e=>loadSeason(p.id,Number(e.target.value));
   $$('[data-season-choice]').forEach(button=>button.onclick=()=>loadSeason(p.id,Number(button.dataset.seasonChoice)));
   let searchTimer;$('#episode-search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(version===modalVersion)renderEpisodes()},100)};
@@ -500,35 +524,29 @@ function heroIndicatorIndices(total,current,maxDots=6){
  if(start+count>total)start=total-count;
  return Array.from({length:count},(_,i)=>start+i);
 }
+function heroItems(){
+ const unique=new Map();
+ // Episódios recém-publicados têm prioridade; em seguida entram estreias recentes e destaques editoriais.
+ for(const item of [...(state.home?.updated||[]),...(state.home?.recent||[]),...(state.home?.featured||[]),...(state.home?.trending||[])])if(item?.id&&!unique.has(String(item.id)))unique.set(String(item.id),item);
+ return [...unique.values()].slice(0,18);
+}
 function heroMarkup(){
- const items=state.home?.featured||state.home?.trending||[],p=items[state.heroIndex%items.length];
- if(!p)return '';
- const saved=state.list.some(item=>String(item.id)===String(p.id));
- const dotIndices=heroIndicatorIndices(items.length,state.heroIndex,6);
- return `<section class="hero rotating-hero" data-hero-anime="${esc(p.id)}" aria-label="Animes atuais em destaque">${p.backdrop_path?`<img class="hero-art" src="${img(p.backdrop_path,state.prefs.economy?'w780':'w1280')}" alt="" width="1280" height="720" fetchpriority="high">`:''}<div class="hero-content"><div class="hero-kicker"><span>${icon('spark')} ${esc(p.highlight_reason||'Em destaque agora')}</span><span>★ ${rating(p)}</span></div><h1>${esc(p.title)}</h1>${p.original_title&&p.original_title!==p.title?`<h2 class="hero-original-title">${esc(p.original_title)}</h2>`:''}<div class="meta"><span>${year(p)}</span><span>Série de anime</span></div><p>${esc(p.overview||'Conheça essa história e explore seus episódios.')}</p><div class="actions"><button class="primary" data-id="${esc(p.id)}">▶ Ver episódios</button><button class="secondary hero-save" data-list="${esc(p.id)}" aria-label="${saved?'Remover de assistir depois':'Salvar para assistir depois'}" aria-pressed="${saved}">${saved?'✓ Salvo':'＋ Minha lista'}</button><button class="secondary hero-info" data-id="${esc(p.id)}" aria-label="Detalhes de ${esc(p.title)}">${icon('info')}</button></div></div><div class="hero-switcher"><button class="icon-btn" data-hero-step="-1" aria-label="Destaque anterior">${icon('left')}</button><div class="hero-dots" aria-label="Indicadores do destaque">${dotIndices.map(i=>`<button data-hero-index="${i}" aria-label="Mostrar ${esc(items[i].title)}" aria-pressed="${i===state.heroIndex}" class="${i===state.heroIndex?'active':''}"></button>`).join('')}</div><button class="icon-btn" data-hero-step="1" aria-label="Próximo destaque">${icon('right')}</button><button class="hero-pause" id="hero-pause" aria-label="${state.heroPaused?'Retomar':'Pausar'} destaques">${state.heroPaused?'▶':'Ⅱ'}</button></div></section>`;
+ const items=heroItems();if(!items.length)return '';
+ state.heroIndex=((state.heroIndex%items.length)+items.length)%items.length;
+ const p=items[state.heroIndex],saved=state.list.some(item=>String(item.id)===String(p.id));
+ return `<section class="hero rotating-hero" data-hero-anime="${esc(p.id)}" aria-label="Animes novos e episódios recentes em destaque">${p.backdrop_path?`<img class="hero-art" src="${img(p.backdrop_path,state.prefs.economy?'w780':'w1280')}" alt="" width="1280" height="720" fetchpriority="high">`:''}<div class="hero-content"><div class="hero-kicker"><span>${icon('spark')} ${esc(p.highlight_reason||((state.home?.updated||[]).some(x=>String(x.id)===String(p.id))?'Episódio novo':'Em destaque agora'))}</span><span>★ ${rating(p)}</span></div><h1>${esc(p.title)}</h1>${p.original_title&&p.original_title!==p.title?`<h2 class="hero-original-title">${esc(p.original_title)}</h2>`:''}<div class="meta"><span>${year(p)}</span><span>Série de anime</span></div><p>${esc(p.overview||'Conheça essa história e explore seus episódios.')}</p><div class="actions"><button class="primary" data-id="${esc(p.id)}">▶ Ver episódios</button><button class="secondary hero-save" data-list="${esc(p.id)}" aria-label="${saved?'Remover de assistir depois':'Salvar para assistir depois'}" aria-pressed="${saved}">${saved?'✓ Salvo':'＋ Minha lista'}</button><button class="secondary hero-info" data-id="${esc(p.id)}" aria-label="Detalhes de ${esc(p.title)}">${icon('info')}</button></div></div></section>`;
 }
 function bindHero(){
  clearInterval(heroTimer);
- const hero=$('.rotating-hero');
- if(!hero)return;
- const entries=(state.home?.featured||state.home?.trending||[]).slice(0,12);
- const show=i=>{
-  if(!entries.length)return;
-  state.heroIndex=(i+entries.length)%entries.length;
-  hero.outerHTML=heroMarkup();
-  bindCards();
-  bindHero();
- };
- $$('[data-hero-index]',hero).forEach(b=>b.onclick=()=>show(Number(b.dataset.heroIndex)));
- $$('[data-hero-step]',hero).forEach(b=>b.onclick=()=>show(state.heroIndex+Number(b.dataset.heroStep)));
- const pause=$('#hero-pause',hero);
- if(pause)pause.onclick=()=>{state.heroPaused=!state.heroPaused;show(state.heroIndex)};
- // 9 segundos por destaque, independentemente de haver trailer disponível.
- if(!reducedMotion()&&!state.heroPaused){
-  heroTimer=setInterval(()=>{
-   if(!document.hidden)show(state.heroIndex+1);
-  },9000);
- }
+ const hero=$('.rotating-hero'),entries=heroItems();
+ if(!hero||entries.length<2)return;
+ // Destaques automáticos, sem setas, bolinhas ou botão de pausa.
+ if(!reducedMotion())heroTimer=setInterval(()=>{
+  if(!document.hidden&&$('.rotating-hero')){
+   state.heroIndex=(state.heroIndex+1)%entries.length;
+   const current=$('.rotating-hero');if(current){current.outerHTML=heroMarkup();bindCards();bindHero();}
+  }
+ },8500);
 }
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&$('.rotating-hero'))bindHero();
@@ -742,7 +760,7 @@ const authSession=createAuthSession({window,document,
  onStatus:status=>{state.authStatus=status;updateAccount();},
  onChange:(user,meta)=>{const previous=state.user?.id;state.user=user;if(previous!==user?.id){rankingSnapshot=null;rankingSnapshotUntil=0;}state.avatar=user?.avatar||defaultAvatar;if(previous!==user?.id)loadPersonal();updateAccount();if(user){closeAccount();if(['entrar','cadastro'].includes(route().page)){replaceHistoryState(null,'#home');lastPage='#home';}}if(meta.changed&&previous!==user?.id){const discussion=$('#discussion');if(discussion?.dataset.animeId)void mountCommunity(discussion.dataset.animeId,JSON.parse(discussion.dataset.scope||'null'));else if(['profile','library','list','favorites','calendar','history'].includes(route().page))void render();}}
 });
-applyPrefs();loadPersonal();render();
+initChristmasDecor();applyPrefs();loadPersonal();render();
 authSession.start();
 
 

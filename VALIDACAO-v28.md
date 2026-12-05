@@ -2,7 +2,6 @@
 
 ## MudanÃ§as
 
-- provedor de incorporação externo Ã© a Ãºnica fonte configurada. AnimeFire foi removido do fluxo, mÃ³dulos, variÃ¡veis de ambiente e CSP.
 - A data do TMDB nÃ£o bloqueia o clique nos episÃ³dios jÃ¡ listados. O iframe pode informar indisponibilidade; nÃ£o hÃ¡ consulta oficial do provedor de incorporação externo que confirme antecipadamente o vÃ­deo.
 - Os detalhes TMDB tÃªm cache mais curto, mas o site nÃ£o tem acesso antecipado a episÃ³dios ainda nÃ£o cadastrados pelo TMDB.
 - Perfil e Minha lista exibem Favoritos, Minha lista, Acompanhando, somente adicionados explicitamente. O histÃ³rico de reproduÃ§Ã£o continua independente.
