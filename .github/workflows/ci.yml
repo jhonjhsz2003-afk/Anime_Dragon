@@ -30,4 +30,4 @@ jobs:
       - name: Verificar build
         run: npm run build
       - name: Executar testes
-        run: npm test
+        run: npm run test:server
