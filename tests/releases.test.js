@@ -79,8 +79,10 @@ test('the public Worker can use the server-side TMDB credential for future anime
 });
 test('the public Worker route returns release data from the current catalog source',async t=>{
  const calls=[];
- t.mock.method(globalThis,'fetch',async input=>{
-  const address=new URL(input);calls.push(address.pathname);
+ t.mock.method(globalThis,'fetch',async(input,options={})=>{
+  const address=new URL(input);
+  if(address.hostname==='graphql.anilist.co')return Response.json({data:{Page:{media:[{countryOfOrigin:'JP',format:'TV',title:{romaji:'Release Anime',english:'Release Anime',native:'Release Anime'},synonyms:[]}]}}});
+  calls.push(address.pathname);
   if(address.pathname==='/home')return Response.json({data:{hero:{items:[{id:'release_anime',titles:{JP:'Release Anime'},original_language:'ja',origin_country:['JP'],genre_ids:[16]}]}}});
   if(address.pathname==='/anime/release_anime')return Response.json({data:{hero:{id:'release_anime',titles:{BR:'Anime de lançamento',JP:'Anime de lançamento JP',next_air:{date:'2099-01-01'}},next_air:{date:'2099-01-01'}},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'release_episode',season:1,number:12,title:'Episódio 12'}]}});
   return new Response('',{status:404});

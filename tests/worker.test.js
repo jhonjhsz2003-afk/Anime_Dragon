@@ -70,8 +70,10 @@ test('worker aplica CSP às páginas HTML e bloqueia métodos não permitidos',a
 test('rotas do catálogo expõem pesquisa, detalhes e episódios serviço de catálogo ao site',async t=>{
  const previous=globalThis.fetch;t.after(()=>{globalThis.fetch=previous});
  const calls=[];
- globalThis.fetch=async input=>{
-  const u=new URL(input);calls.push(u.pathname);
+ globalThis.fetch=async(input,options={})=>{
+  const u=new URL(input);
+  if(u.hostname==='graphql.anilist.co')return Response.json({data:{Page:{media:[{countryOfOrigin:'JP',format:'TV',title:{romaji:'Anime teste JP',english:'Anime teste',native:'Anime teste JP'},synonyms:[]}]}}});
+  calls.push(u.pathname);
   if(u.hostname==='api.themoviedb.org')return Response.json({results:[{id:77,name:'Anime teste',original_name:'Anime teste JP',original_language:'ja',origin_country:['JP'],genre_ids:[16]}]});
   if(u.pathname==='/animes/pesquisar')return Response.json({data:[{id:'anime_x',titles:{BR:'Anime teste',JP:'Anime teste JP'}}],meta:{current_page:1,last_page:1}});
   if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste'},poster_src:'https://img.example/poster.jpg'},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'episode_x',number:1,season:1,title:'Episódio 1'}]}});
@@ -84,5 +86,5 @@ test('rotas do catálogo expõem pesquisa, detalhes e episódios serviço de cat
  assert.equal(detail.item.title,'Anime teste');
  const season=await(await worker.fetch(new Request('https://anime.test/api/catalog/tv/anime_x/season/1'),env,{})).json();
  assert.equal(season.season.episodes[0].source_episode_id,'episode_x');
- assert.deepEqual(calls,['/animes/pesquisar','/3/search/tv','/anime/anime_x','/anime/anime_x']);
+ assert.deepEqual(calls,['/animes/pesquisar','/anime/anime_x','/anime/anime_x']);
 });

@@ -57,46 +57,27 @@ test('sparse weekly rows preserve enriched details while a complete ended detail
   assert.deepEqual(ended.last_episode_to_air,rich.last_episode_to_air);
 });
 
-test('the weekly endpoint is real, anime-only and excludes future premieres before curating home',async t=>{
-  const today=new Date().toISOString().slice(0,10),requests=[];
-  const valid={id:871,name:'Em alta',first_air_date:'2001-01-01',genre_ids:[16,10759],origin_country:['JP'],vote_average:8.4,vote_count:500,popularity:100};
-  const fresh={...valid,id:872,name:'Atual',first_air_date:today};
-  t.mock.method(globalThis,'fetch',async url=>{
-    const u=new URL(url);requests.push(u);
-    if(u.hostname==='graphql.anilist.co')return Response.json({data:{Page:{media:[]}}});
-    if(u.pathname==='/3/trending/tv/week')return Response.json({results:[valid,{...valid,id:1,genre_ids:[18]},{...valid,id:2,origin_country:['US']},{...valid,id:3,adult:true},{...valid,id:4,media_type:'movie'},{...valid,id:5,first_air_date:'2099-01-01'}]});
-    if(u.pathname.startsWith('/3/tv/'))return Response.json({...fresh,last_episode_to_air:{air_date:today}});
-    return Response.json({results:[fresh]});
+test('AnimeFire cards are verified against AniList so Chinese animation and live action never enter home',async t=>{
+  const queries=[];
+  t.mock.method(globalThis,'fetch',async(input,options={})=>{
+    const url=new URL(input);
+    if(url.hostname==='api.animefire.one')return Response.json({data:{hero:{items:[
+      {id:'tokyo',titles:{BR:'Tokyo Revengers'}},
+      {id:'paw',titles:{BR:'Paw & Palaces'}},
+      {id:'kdrama',titles:{BR:'A Imperatriz se Casou Novamente'}}
+    ]},carousels:[]}});
+    if(url.hostname==='graphql.anilist.co'){
+      const search=JSON.parse(options.body).variables.search;queries.push(search);
+      if(search==='Tokyo Revengers')return Response.json({data:{Page:{media:[{countryOfOrigin:'JP',format:'TV',title:{romaji:'Tokyo Revengers',english:'Tokyo Revengers',native:'東京リベンジャーズ'},synonyms:[]}]}}});
+      if(search==='Paw & Palaces')return Response.json({data:{Page:{media:[{countryOfOrigin:'CN',format:'ONA',title:{romaji:'Zi Jin: Yu Miao Fang',english:'Paw & Palaces',native:'紫禁·御喵房'},synonyms:[]}]}}});
+      return Response.json({data:{Page:{media:[]}}});
+    }
+    throw new Error('Unexpected upstream '+url.href);
   });
-  const response=await worker.fetch(new Request('https://policy.test/api/catalog/home'),{TMDB_API_KEY:'weekly-policy-test'},{}),data=await response.json();
-  assert.equal(response.status,200);assert.equal(data.featured[0].id,871);assert.equal(data.trendingSource,'tmdb_week');
-  assert.ok(requests.some(u=>u.pathname==='/3/trending/tv/week'));
-  for(const rail of [data.featured,data.trending,data.popular])assert.ok(rail.every(p=>[871,872].includes(p.id)));
-});
-
-test('popular browsing uses current episode dates while the premiere sort uses first-air dates',async t=>{
-  const requests=[];
-  t.mock.method(globalThis,'fetch',async url=>{requests.push(new URL(url));return Response.json({results:[],page:1,total_pages:1});});
-  const env={TMDB_API_KEY:'browse-returning-policy-test'};
-  await worker.fetch(new Request('https://policy.test/api/catalog/discover?sort=popularity.desc'),env,{});
-  assert.ok(requests.at(-1).searchParams.has('air_date.gte'));assert.equal(requests.at(-1).searchParams.has('first_air_date.gte'),false);
-  await worker.fetch(new Request('https://policy.test/api/catalog/discover?sort=first_air_date.desc'),env,{});
-  assert.ok(requests.at(-1).searchParams.has('first_air_date.gte'));assert.equal(requests.at(-1).searchParams.has('air_date.gte'),false);
-});
-
-test('a new season of an older show can join the home without waiting for its detail request',async t=>{
-  const today=new Date().toISOString().slice(0,10);
-  const returning={id:9988,name:'Série retornando',first_air_date:'2000-01-01',genre_ids:[16,10759],origin_country:['JP'],vote_average:8,vote_count:1000,popularity:200};
-  t.mock.method(globalThis,'fetch',async url=>{
-    const u=new URL(url);
-    if(u.hostname==='graphql.anilist.co')return Response.json({data:{Page:{media:[]}}});
-    if(u.pathname==='/3/trending/tv/week')return Response.json({results:[]});
-    if(u.pathname.startsWith('/3/tv/'))return new Response('',{status:503});
-    if(u.searchParams.has('air_date.gte'))return Response.json({results:[returning]});
-    return Response.json({results:[]});
-  });
-  const response=await worker.fetch(new Request('https://policy.test/api/catalog/home'),{TMDB_API_KEY:'returning-unenriched-policy-test'},{}),data=await response.json();
-  assert.equal(response.status,200);assert.equal(data.featured[0].id,returning.id);
-  assert.equal(data.featured[0].current_airing,true);assert.equal(data.featured[0].current_airing_until,today);
-  assert.deepEqual(data.updated,[]);assert.equal(data.featured[0].last_episode_to_air,null);
+  const response=await worker.fetch(new Request('https://policy.test/api/catalog/home'),{},{}),data=await response.json();
+  assert.equal(response.status,200);
+  assert.deepEqual(data.featured.map(entry=>entry.title),['Tokyo Revengers']);
+  assert.ok(queries.includes('Tokyo Revengers'));
+  assert.ok(queries.includes('Paw & Palaces'));
+  assert.ok(queries.includes('A Imperatriz se Casou Novamente'));
 });

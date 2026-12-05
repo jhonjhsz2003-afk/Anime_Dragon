@@ -1,10 +1,6 @@
-/* AnimeDragon Christmas theme v43.5 */
+/* AnimeDragon Christmas theme v44.1 — fundo e mascotes fornecidos pelo usuário. */
 html.christmas-theme{--holiday-red:#b52f42;--holiday-gold:#e6c477;--holiday-blue:#8ccfff}
-html.christmas-theme body{
- background-color:#050914;
- background-image:linear-gradient(180deg,rgba(3,8,22,.58),rgba(3,8,22,.82)),url('/assets/christmas-background.webp');
- background-position:center top;background-size:cover;background-repeat:no-repeat;background-attachment:fixed;
-}
+html.christmas-theme body{background-color:#050914;background-image:linear-gradient(180deg,rgba(3,8,20,.62),rgba(3,8,20,.84) 55%,rgba(3,8,20,.9)),url('/assets/christmas-background.webp');background-position:center top;background-size:cover;background-repeat:no-repeat;background-attachment:fixed}
 html.christmas-theme .topbar{border-bottom:1px solid #b58a4c55;box-shadow:0 5px 25px #b52b3a18}
 html.christmas-theme .brand-wordmark .brand-dragon{color:#e9c77b}
 html.christmas-theme .primary{background:linear-gradient(135deg,#b52f42,#8f2338);border-color:#e0a45b}
@@ -24,20 +20,6 @@ html.christmas-theme .card:hover{filter:drop-shadow(0 0 12px #c49a4a30)}
 .home-catalog-wait h1{margin:0;color:#fff;font-size:clamp(25px,4vw,38px)}
 .home-catalog-wait p{max-width:560px;margin:0;color:#d5e3f3;line-height:1.7}
 .home-catalog-wait .primary{margin-top:8px}
-.header-holiday-stickers{display:inline-flex;align-items:center;gap:0;height:46px;margin-left:4px;flex:0 0 auto}
-.header-holiday-stickers img{width:34px!important;height:42px!important;object-fit:contain;filter:drop-shadow(0 3px 5px #000b);margin-left:-5px}
-.header-holiday-stickers img:first-child{margin-left:0}
-@media(max-width:1000px){.header-holiday-stickers{height:38px}.header-holiday-stickers img{width:28px!important;height:36px!important}}
-@media(max-width:760px){.header-holiday-stickers{height:31px;margin-left:0}.header-holiday-stickers img{width:22px!important;height:29px!important;margin-left:-7px}}
-@media(prefers-reduced-motion:reduce){.christmas-snow{display:none}.watch-eye{transition:none}html.christmas-theme body{background-attachment:scroll}}
-#app{position:relative;z-index:1}
-
-/* v44: fundo natalino enviado pelo usuário e mascotes na navegação. */
-html.christmas-theme body{
- background-color:#050914;
- background-image:linear-gradient(180deg,rgba(3,8,20,.68),rgba(3,8,20,.84) 55%,rgba(3,8,20,.9)),url('/assets/christmas-background.webp');
- background-position:center top;background-size:cover;background-repeat:no-repeat;background-attachment:fixed;
-}
 .masthead{position:relative;overflow:visible}
 .christmas-header-stickers{position:absolute;left:clamp(220px,24vw,390px);top:-19px;width:174px;height:88px;z-index:2;pointer-events:none}
 .christmas-header-stickers img{position:absolute;bottom:0;width:56px;height:76px;object-fit:contain;filter:drop-shadow(0 4px 8px #000a)}
@@ -47,3 +29,5 @@ html.christmas-theme body{
 .site-header .brand,.site-header .top-nav,.site-header .header-tools,.site-header .header-account{position:relative;z-index:3}
 @media(max-width:1100px){.christmas-header-stickers{display:none}}
 @media(max-width:760px){html.christmas-theme body{background-attachment:scroll;background-position:center top;background-size:auto 100vh}}
+@media(prefers-reduced-motion:reduce){.christmas-snow{display:none}.watch-eye{transition:none}}
+#app{position:relative;z-index:1}
