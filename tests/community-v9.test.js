@@ -49,6 +49,21 @@ test('community accepts opaque catalog IDs so comments work for alphanumeric ani
  assert.deepEqual(data.comments,[]);
 });
 
+test('watched endpoint counts unique users and reflects each account marking',async()=>{
+ const t=await setup(),id='anime_42-season-2';
+ let data=await(await t.call('/api/community/watched?ids='+id)).json();
+ assert.deepEqual(data.items,[{id,count:0,watched:false}]);
+ assert.equal((await t.call('/api/community/'+id,{action:'watched',enabled:true},t.a.cookie)).status,200);
+ assert.equal((await t.call('/api/community/'+id,{action:'watched',enabled:true},t.a.cookie)).status,200);
+ data=await(await t.call('/api/community/watched?ids='+id,null,t.a.cookie)).json();
+ assert.deepEqual(data.items,[{id,count:1,watched:true}]);
+ const other=await(await t.call('/api/community/watched?ids='+id,null,t.b.cookie)).json();
+ assert.deepEqual(other.items,[{id,count:1,watched:false}]);
+ await t.call('/api/community/'+id,{action:'watched',enabled:false},t.a.cookie);
+ data=await(await t.call('/api/community/watched?ids='+id,null,t.a.cookie)).json();
+ assert.deepEqual(data.items,[{id,count:0,watched:false}]);
+});
+
 test('opaque catalog IDs can save and retrieve favorites and watch status',async()=>{
  const t=await setup();
  const save=await t.call('/api/community/anime_42-season-2',{action:'collection',kind:'favorite',enabled:true},t.a.cookie);

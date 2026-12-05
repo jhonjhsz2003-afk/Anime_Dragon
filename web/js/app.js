@@ -86,7 +86,7 @@ document.addEventListener('visibilitychange',()=>document.documentElement.classL
 function initChristmasDecor(){
  if(document.querySelector('.christmas-snow'))return;
  const layer=document.createElement('div');layer.className='christmas-snow';layer.setAttribute('aria-hidden','true');
- const count=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:38;
+ const count=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?0:38;
  for(let i=0;i<count;i++){const flake=document.createElement('i');flake.className='snowflake';flake.textContent=i%4===0?'*':'·';flake.style.left=(Math.random()*100)+'%';flake.style.animationDuration=(10+Math.random()*15)+'s';flake.style.animationDelay=(-Math.random()*24)+'s';flake.style.setProperty('--drift',(Math.random()*90-45)+'px');flake.style.opacity=String(.25+Math.random()*.65);flake.style.fontSize=(7+Math.random()*13)+'px';layer.append(flake);}
  document.body.append(layer);document.documentElement.classList.add('christmas-theme');
 }function applyPrefs(){document.documentElement.classList.toggle('reduce-motion',!state.prefs.motion);document.documentElement.classList.toggle('data-saver',!!state.prefs.economy)}
