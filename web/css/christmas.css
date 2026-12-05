@@ -1,6 +1,6 @@
 /* AnimeDragon Christmas theme v43.1 */
 html.christmas-theme{--holiday-red:#a92e3b;--holiday-green:#2f9b71;--holiday-gold:#e6c477}
-html.christmas-theme body{background-color:#050914;background-image:radial-gradient(ellipse at 14% 0%,#18243b88 0%,transparent 42%),radial-gradient(ellipse at 88% 12%,#5b1d2a30 0%,transparent 36%),linear-gradient(180deg,#070d1b 0%,#050914 58%,#080b16 100%);background-attachment:fixed}
+html.christmas-theme body{background-color:#050914;background-image:radial-gradient(ellipse at 12% 0%,#172b50a8 0%,transparent 43%),radial-gradient(ellipse at 88% 10%,#7a1f3026 0%,transparent 38%),linear-gradient(180deg,#050b1b 0%,#060a16 60%,#080b16 100%);background-attachment:fixed}
 html.christmas-theme .topbar{border-bottom:1px solid #b58a4c55;box-shadow:0 5px 25px #b52b3a18}
 html.christmas-theme .brand-wordmark .brand-dragon{color:#e9c77b}
 html.christmas-theme .primary{background:linear-gradient(135deg,#b52f42,#8f2338);border-color:#e0a45b}

@@ -1,4 +1,4 @@
-import {validCatalogSourceId,catalogSourceJson,sourceCardToCatalog,catalogSourceDetail,catalogSourceSeason,catalogSourcePlayback} from './server/catalog-source.js';
+import {validCatalogSourceId,catalogSourceJson,sourceCardToCatalog,isJapaneseAnimeCard,catalogSourceDetail,catalogSourceSeason,catalogSourcePlayback} from './server/catalog-source.js';
 import {community} from './server/community.js';
 import {auth,cleanupSessions} from './server/auth.js';
 import {dragonRouter} from './server/dragongif.js';
@@ -7,12 +7,12 @@ import {media} from './server/media.js';
 import {providers} from './server/providers.js';
 import {getReleases} from './server/releases.js';
 
-const CATALOG_VERSION='catalog-v4';
+const CATALOG_VERSION='catalog-v5-jp-only';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const pageNumber=value=>Math.min(500,Math.max(1,Math.trunc(Number(value))||1));
 export const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 async function animeDetail(id){return (await catalogSourceDetail(String(id))).item;}
-function rows(payload){return (payload?.data||[]).map(sourceCardToCatalog);}
+function rows(payload){return (payload?.data||[]).filter(isJapaneseAnimeCard).map(sourceCardToCatalog);}
 async function catalog(request,env={},ctx={}){
  const url=new URL(request.url),path=url.pathname;
  if(path==='/api/catalog/home'){
@@ -23,7 +23,7 @@ async function catalog(request,env={},ctx={}){
   // a página inicial exceder o tempo de resposta do Worker. Só aproveitamos dados
   // completos que já venham embutidos no payload inicial.
   const updatedRaw=carousels.get('new-episodes')||[];
-  const updated=updatedRaw.map(row=>row?.anime||row?.anime_card||row?.card||null).filter(Boolean).map(card=>sourceCardToCatalog(card));
+  const updated=updatedRaw.map(row=>row?.anime||row?.anime_card||row?.card||null).filter(isJapaneseAnimeCard).map(card=>sourceCardToCatalog(card));
   const featured=hero.length?hero:trending.slice(0,8),distinct=new Map([...trending,...hero,...popular].map(item=>[String(item.id),item]));
   return {ok:true,catalogVersion:CATALOG_VERSION,trending:trending.length?trending:[...distinct.values()],anime:trending,featured,updated,top,popular,upcoming:[],recent,trendingSource:'primary',updatedAt:new Date().toISOString()};
  }
@@ -67,7 +67,7 @@ async function catalog(request,env={},ctx={}){
   // Usa todos os carrosséis da resposta inicial, evitando chamadas extras
   // que poderiam exceder o orçamento de subrequests do Worker.
   const candidates=new Map();
-  for(const row of raw){const card=row?.anime||row?.anime_card||row?.card||row;if(card?.id&&/^[A-Za-z0-9_-]{1,80}$/.test(String(card.id))&&!candidates.has(String(card.id)))candidates.set(String(card.id),sourceCardToCatalog(card));}
+  for(const row of raw){const card=row?.anime||row?.anime_card||row?.card||row;if(card?.id&&isJapaneseAnimeCard(card)&&/^[A-Za-z0-9_-]{1,80}$/.test(String(card.id))&&!candidates.has(String(card.id)))candidates.set(String(card.id),sourceCardToCatalog(card));}
   const page=pageNumber(url.searchParams.get('page')),summary=url.searchParams.get('summary')==='1';
   const events=[];
   const add=(item,kind,date,season=null,episode=null,name='')=>{if(!validDate(date)||date<=today)return;events.push({key:`${item.id}:${kind}:${season??'x'}:${episode??'x'}:${date}`,kind,air_date:date,season_number:season,episode_number:episode,episode_name:String(name||''),anime:item});};
@@ -87,7 +87,7 @@ async function catalog(request,env={},ctx={}){
  const season=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/season\/(\d{1,4})$/);
  if(season)return {ok:true,season:(await catalogSourceSeason(season[1],Number(season[2]))).season};
  const similar=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/recommendations$/);
- if(similar){const item=(await catalogSourceDetail(similar[1])).item;return {ok:true,results:item.recommendations||[]};}
+ if(similar){const item=(await catalogSourceDetail(similar[1])).item;return {ok:true,results:(item.recommendations||[]).filter(isJapaneseAnimeCard)};}
  const videos=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/videos$/);
  if(videos){const item=(await catalogSourceDetail(videos[1])).item;return {ok:true,trailer:item.primary?.trailer?{url:item.primary.trailer,source:'catalog'}:null};}
  throw fail(404,'Página não encontrada.');

@@ -21,7 +21,7 @@ test('reprodução consulta serviço de catálogo com IDs opacos e retorna somen
  const calls=[];
  globalThis.fetch=async input=>{
   const u=new URL(input);calls.push(u.pathname);
-  if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste'}},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'episode_x',season:1,number:1}]}});
+  if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste',JP:'Anime teste JP'}},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'episode_x',season:1,number:1}]}});
   if(u.pathname==='/episode/episode_x')return Response.json({data:{anime:{id:'anime_x'},season:1,number:1,streams:[
    {audio:'dublado',is_offline:false,url:'https://akumast.net/i/token/h.jpg'},
    {audio:'legendado',is_offline:false,url:'https://akumast.net/i/token/sub.jpg'},
@@ -42,7 +42,7 @@ test('erros HTTP da origem são tratados sem expor detalhes internos',async t=>{
  const previous=globalThis.fetch;t.after(()=>{globalThis.fetch=previous});
  globalThis.fetch=async input=>{
   const u=new URL(input);
-  if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste'}},seasons:[{number:1}],episodes:[{id:'episode_x',season:1,number:1}]}});
+  if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste',JP:'Anime teste JP'}},seasons:[{number:1}],episodes:[{id:'episode_x',season:1,number:1}]}});
   return new Response('indisponível',{status:503});
  };
  const r=await worker.fetch(new Request('https://anime.test/api/playback?id=anime_x&season=1&episode=1&episodeId=episode_x'),{},{}),data=await r.json();
@@ -71,7 +71,7 @@ test('rotas do catálogo expõem pesquisa, detalhes e episódios serviço de cat
  const calls=[];
  globalThis.fetch=async input=>{
   const u=new URL(input);calls.push(u.pathname);
-  if(u.pathname==='/animes/pesquisar')return Response.json({data:[{id:'anime_x',titles:{BR:'Anime teste'}}],meta:{current_page:1,last_page:1}});
+  if(u.pathname==='/animes/pesquisar')return Response.json({data:[{id:'anime_x',titles:{BR:'Anime teste',JP:'Anime teste JP'}}],meta:{current_page:1,last_page:1}});
   if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste'},poster_src:'https://img.example/poster.jpg'},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'episode_x',number:1,season:1,title:'Episódio 1'}]}});
   return new Response('',{status:404});
  };

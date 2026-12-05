@@ -10,9 +10,9 @@ test('home loads from one upstream request and does not serially resolve every e
     calls.push({ url, headers: new Headers(options.headers) });
     return Response.json({
       data: {
-        hero: { items: [{ id: 'anime_1', titles: { BR: 'Anime de teste' }, poster_src: 'https://images.example/poster.jpg' }] },
+        hero: { items: [{ id: 'anime_1', titles: { BR: 'Anime de teste', JP: 'Anime de teste JP' }, poster_src: 'https://images.example/poster.jpg' }] },
         carousels: [
-          { key: 'top-airing', items: [{ id: 'anime_1', titles: { BR: 'Anime de teste' } }] },
+          { key: 'top-airing', items: [{ id: 'anime_1', titles: { BR: 'Anime de teste', JP: 'Anime de teste JP' } }] },
           { key: 'top-10', items: [] },
           { key: 'most-liked', items: [] },
           { key: 'new-animes', items: [] },
