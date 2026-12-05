@@ -51,7 +51,9 @@ test('estatísticas e URLs auxiliares são consultadas pelo navegador',async()=>
  assert.equal(res.status,302);assert.equal(res.headers.get('location'),origin+'/api/v1/stats');
  const stats=await dragonStats({fetcher:async(url)=>{assert.equal(url,origin+'/api/v1/stats');return Response.json({ok:true,gifs:2,stickers:3,total:5});}});
  assert.equal(stats.total,5);
- assert.match(contentSecurityPolicy(),/connect-src 'self' https:\/\/dragongif-api\.jhonjhszgame2003\.workers\.dev/);
+ assert.match(contentSecurityPolicy(),/connect-src 'self' https:\/\/api\.animefire\.one https:\/\/akumast\.net https:\/\/dragongif-api\.jhonjhszgame2003\.workers\.dev/);
+ assert.doesNotMatch(contentSecurityPolicy(),/streambetter|youtube/i);
  const staticHeaders=readFileSync(new URL('../web/_headers',import.meta.url),'utf8');
- assert.match(staticHeaders,/connect-src 'self' https:\/\/dragongif-api\.jhonjhszgame2003\.workers\.dev/);
+ assert.match(staticHeaders,/connect-src 'self' https:\/\/api\.animefire\.one https:\/\/akumast\.net https:\/\/dragongif-api\.jhonjhszgame2003\.workers\.dev/);
+ assert.doesNotMatch(staticHeaders,/streambetter|youtube/i);
 });

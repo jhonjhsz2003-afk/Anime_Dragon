@@ -1,4 +1,4 @@
-import {isStreamBetterEmbed} from './sources.js?v=28.0.0';
+import {isAnimeFireSource} from './sources.js?v=40.0.0';
 import {chooseCaption} from './caption-language.js?v=9.6.1';
 import {disposeMedia} from './media-lifecycle.js?v=9.6.1';
 import {createPlaybackWatchdog,preferredAlternative,createPlaybackRecovery} from './playback-watchdog.js?v=14.0.0';
@@ -51,7 +51,7 @@ export async function startMedia(video,alive=()=>true){
   }
 }
 
-// AnimeFire HLS and StreamBetter embeds are selected through the playback source loader.
+// Somente fontes diretas do AnimeFire são aceitas pelo player.
 export function mountWatchPlayer(host, options) {
   const o=options, e=escapeHTML, abort=new AbortController(), q=s=>host.querySelector(s);
   const externalDiscussion=host.parentElement?.querySelector('#discussion');
@@ -83,9 +83,9 @@ export function mountWatchPlayer(host, options) {
     ${externalDiscussion?'':'<section id="discussion" class="discussion-section watch-discussion" aria-label="Comentários do episódio" hidden><h3>Comentários do episódio</h3><p>Carregando comentários…</p></section>'}
   </main></div>`;
   const video=q('video'), screen=q('.watch-screen'), embedHost=q('[data-external-embed]'), seek=q('#watch-seek'), status=q('.watch-status'),discussion=externalDiscussion||q('#discussion');
-  const openingSkip=createOpeningSkip({video,button:q('[data-opening-skip]'),load:async args=>{const intro=sources[selected]?.chapters?.find(x=>String(x.type).toLowerCase()==='intro');
+  const openingSkip=createOpeningSkip({video,button:q('[data-opening-skip]'),load:async args=>{const intro=sources[selected]?.chapters?.find(x=>['intro','opening'].includes(String(x.type).toLowerCase()));
     if(intro&&intro.start>=0&&intro.end<args.duration)return {opening:{start:intro.start,end:intro.end,episodeLength:args.duration}};
-    return o.loadOpening?.(args);},onSkip:()=>{save();showControls();},onFocus:()=>{if(document.activeElement===q('[data-opening-skip]'))screen.focus();}});
+    return null;},onSkip:()=>{save();showControls();},onFocus:()=>{if(document.activeElement===q('[data-opening-skip]'))screen.focus();}});
   const watchdog=createPlaybackWatchdog(()=>{if(!dead&&!engineSwitching)failure('Nenhuma versão conseguiu iniciar a reprodução. Tente novamente em instantes.');},{idleMs:8000,totalMs:24000});
   const recovery=createPlaybackRecovery({
     onAttempt:({fresh,signal,attempt,timeoutMs})=>load(fresh,signal,attempt,timeoutMs),
@@ -200,39 +200,11 @@ export function mountWatchPlayer(host, options) {
     try{if(await attachShaka(source,version))void begin(version);}
     catch{if(!dead&&version===generation){engineSwitching=false;failure(message);}}
   }
-  function mountExternalEmbed(source){
-    if(!isStreamBetterEmbed(source))throw new Error('O player StreamBetter retornou um endereço inválido.');
-    const frame=document.createElement('iframe');
-    frame.src=source.url;
-    frame.title=`Episódio ${o.episode} no player do StreamBetter`;
-    frame.loading='eager';
-    frame.width='100%';frame.height='100%';frame.setAttribute('frameborder','0');
-    frame.setAttribute('fetchpriority','high');
-    frame.referrerPolicy='strict-origin-when-cross-origin';
-    // Não usar sandbox: o StreamBetter exige o iframe sem esse atributo.
-    // Anúncios e disponibilidade são controlados pelo provedor externo.
-    frame.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen');
-    frame.setAttribute('allowfullscreen','');
-    embedHost.replaceChildren(frame);embedHost.hidden=false;video.hidden=true;
-    screen.classList.add('is-external-embed');screen.classList.remove('controls-hidden');
-    q('.watch-notice').hidden=true;q('.watch-center').hidden=true;
-    // Não apresentar escolhas duplicadas que não podem controlar o iframe externo.
-    q('[data-settings]').disabled=true;q('[data-video-options]').disabled=true;q('[data-caption-options]').disabled=true;
-    q('[data-video-options]').hidden=true;q('[data-caption-options]').hidden=true;
-    const badge=q('.watch-direct-label');badge.textContent='▶ StreamBetter';
-    badge.title='O áudio, a escolha do servidor e a disponibilidade são controlados pelo StreamBetter.';
-    status.textContent='';
-    watchdog.stop();if(providersComplete)recovery.success();
-    if(!activity){activity=true;Promise.resolve(o.onActivity()).catch(()=>{activity=false;});}
-  }
   async function selectSource(index, keepPosition=true){
     if(keepPosition&&video.currentTime>0)resume=video.currentTime;save();const version=++generation;resetMedia();captionChoice='';started=false;selected=index;
     const source=sources[index];if(!source)return;renderOptions();
     sourceFailed=false;attempted.add(sourceId(source));
-    if(source.kind==='embed'){
-      try{mountExternalEmbed(source);}catch(error){failure(error.message);}
-      return;
-    }
+    if(!isAnimeFireSource(source)){failure('A fonte de vídeo não pertence ao AnimeFire.');return;}
     const badge=q('.watch-direct-label');badge.textContent='▶ Player próprio';badge.title='Reprodução direta sem anúncios inseridos pelo AnimeDragon.';
     watchdog.start();
     note('Abrindo episódio','Conectando ao vídeo…');status.textContent='';q('[data-play]').disabled=false;

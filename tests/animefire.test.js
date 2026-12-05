@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {animeFirePlayback} from '../server/anfire.js';
+import {animeFirePlayback,animeFireDetail,animeFireSeason} from '../server/anfire.js';
 
 const anime={title:'Dragon Ball Super: Beerus',original_title:'Dragon Ball Super'};
 
@@ -10,7 +10,7 @@ test('AnimeFire resolve anime, season, episode and HLS stream',async t=>{
   const url=new URL(input);calls.push(url.pathname+url.search);
   if(url.pathname==='/animes/pesquisar')return Response.json({data:[{id:'3mt8QzH8m1t',titles:{BR:'Dragon Ball Super: Beerus',JP:'Dragon Ball Super'}}],meta:{last_page:1}});
   if(url.pathname==='/anime/3mt8QzH8m1t')return Response.json({data:{seasons:[{number:1,first_episode_number:1}],episodes:[{id:'1wwiwMQS99T',number:1,season:1}]}});
-  if(url.pathname==='/episode/1wwiwMQS99T')return Response.json({data:{anime:{id:'3mt8QzH8m1t'},streams:[{audio:'dublado',url:'https://akumast.net/i/token/master.jpg',is_offline:false},{audio:'legendado',url:'https://akumast.net/i/token/other.jpg',is_offline:true}]}});
+  if(url.pathname==='/episode/1wwiwMQS99T')return Response.json({data:{anime:{id:'3mt8QzH8m1t'},season:1,number:1,streams:[{audio:'dublado',url:'https://akumast.net/i/token/master.jpg',is_offline:false,chapters:[{type:'Intro',start:10,end:100}]},{audio:'legendado',url:'https://akumast.net/i/token/other.jpg',is_offline:true}]}});
   return new Response('',{status:404});
  };
  t.after(()=>{globalThis.fetch=original});
@@ -18,6 +18,7 @@ test('AnimeFire resolve anime, season, episode and HLS stream',async t=>{
  assert.equal(result.streams.length,1);
  assert.equal(result.streams[0].url,'https://akumast.net/i/token/master.jpg');
  assert.equal(result.streams[0].type,'application/vnd.apple.mpegurl');
+ assert.deepEqual(result.streams[0].chapters,[{type:'Intro',start:10,end:100}]);
  assert.deepEqual(calls.map(path=>path.split('?')[0]),['/animes/pesquisar','/anime/3mt8QzH8m1t','/episode/1wwiwMQS99T']);
 });
 
@@ -28,6 +29,16 @@ test('AnimeFire does not choose between ambiguous exact title matches',async t=>
  const result=await animeFirePlayback(anime,1,1);
  assert.equal(result.streams.length,0);
  assert.match(result.reason,/correspondência exata/);
+});
+
+test('AnimeFire details accept the recommendations.items shape and retain opaque episode ids',async t=>{
+ const original=globalThis.fetch,calls=[];
+ globalThis.fetch=async input=>{const url=new URL(input);calls.push(url.pathname);if(url.pathname==='/anime/abc')return Response.json({data:{hero:{id:'abc',titles:{BR:'Anime teste'},poster_src:'https://image.tmdb.org/t/p/original/poster.jpg'},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'episode_x9',number:1,season:1,title:'Capítulo 1'}],recommendations:{title:'Animes parecidos',items:[{id:'related_1',titles:{BR:'Outro anime'}}]}}});if(url.pathname==='/episode/episode_x9')return Response.json({data:{id:'episode_x9',anime:{id:'abc'},season:1,number:1,streams:[{url:'https://akumast.net/i/token/video.jpg',audio:'legendado',chapters:[{type:'Opening',start:12,end:102}]}]}});return new Response('',{status:404});};
+ t.after(()=>{globalThis.fetch=original});
+ const detail=await animeFireDetail('abc');assert.equal(detail.item.title,'Anime teste');assert.equal(detail.item.recommendations[0].id,'related_1');
+ const season=await animeFireSeason('abc',1);assert.equal(season.season.episodes[0].animefire_episode_id,'episode_x9');
+ const playback=await animeFirePlayback(detail.item,1,1,'episode_x9');assert.equal(playback.streams.length,1);assert.equal(playback.streams[0].chapters[0].type,'Opening');
+ assert.deepEqual(calls,['/anime/abc','/anime/abc','/episode/episode_x9']);
 });
 
 test('AnimeFire ignores offline streams and unapproved hosts',async t=>{
