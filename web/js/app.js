@@ -244,7 +244,7 @@ async function render(){const authPage=route().page;if(['entrar','cadastro'].inc
  else if(page==='profile')inner=profile();else if(page==='settings')inner=settings();else if(page==='gifs')inner=localGalleryPage();
  else{nav('home');return}
  $('#app').innerHTML=layout(inner);bind();window.scrollTo(0,0);
- if(page==='releases')releasesController=mountReleases($('#page-content'),{api,remember,onOpen:event=>openDetails(event.anime.id,event.kind==='episode'?event.season_number:undefined)});
+ if(page==='releases')releasesController=mountReleases($('#page-content'),{api,remember,onOpen:event=>{if(event.anime?.provider_id==='tmdb'){location.hash='#search?q='+encodeURIComponent(event.anime.title||'');return;}openDetails(event.anime.id,event.kind==='episode'?event.season_number:undefined);}});
  if(page==='gifs')localGalleryController=mountLocalGallery($('#page-content'),{user:()=>state.user,onLogin:()=>openAccount(true),onSelect:async path=>{const userId=state.user?.id;if(!userId)throw new Error('Entre para personalizar seu perfil.');const data=await post('/api/profile/avatar/local',{path});if(state.user?.id!==userId)throw new Error('Entre novamente para salvar sua escolha.');authSession.accept({...state.user,avatar:data.avatar,avatarFrame:data.avatarFrame});store.set('ad_avatar',data.avatar);toast('Seu novo GIF foi salvo no perfil!');nav('profile?edit=stickers')}});
  if(page==='home'&&params.get('anime')){
   const id=Number(params.get('anime'));if(Number.isInteger(id)&&id>0){writeOverlay({type:'detail',id,season:null},{replace:true,direct:true});void openDetails(id,undefined,null,true);}
@@ -360,7 +360,8 @@ function mountDetailHeaderBack(){
  let button=$('#header-detail-back',masthead);
  if(!button){button=document.createElement('button');button.id='header-detail-back';button.type='button';button.className='header-detail-back';button.setAttribute('aria-label','Voltar para a página anterior');button.innerHTML=`${icon('left')}<span>Voltar</span>`;masthead.prepend(button);}
  button.onclick=closeOverlay;header.classList.add('has-detail-back');document.body.classList.add('detail-header-back');
- const previous=$('#modal-root .detail-modal .modal-navigation');if(previous)previous.hidden=true;
+ // Preserve the in-panel back control as a reliable fallback on every viewport.
+ const previous=$('#modal-root .detail-modal .modal-navigation');if(previous)previous.hidden=false;
  return true;
 }
 function syncHeaderOffset(header=$('.site-header')){
@@ -535,7 +536,7 @@ function heroMarkup(){
  const items=heroItems();if(!items.length)return '';
  state.heroIndex=((state.heroIndex%items.length)+items.length)%items.length;
  const p=items[state.heroIndex],saved=state.list.some(item=>String(item.id)===String(p.id));
- return `<section class="hero rotating-hero" data-hero-anime="${esc(p.id)}" aria-label="Animes novos e episódios recentes em destaque">${p.backdrop_path?`<img class="hero-art" src="${img(p.backdrop_path,state.prefs.economy?'w780':'w1280')}" alt="" width="1280" height="720" fetchpriority="high">`:''}<div class="hero-content"><div class="hero-kicker"><span>${icon('spark')} ${esc(p.highlight_reason||((state.home?.updated||[]).some(x=>String(x.id)===String(p.id))?'Episódio novo':'Em destaque agora'))}</span><span>★ ${rating(p)}</span></div><h1>${esc(p.title)}</h1>${p.original_title&&p.original_title!==p.title?`<h2 class="hero-original-title">${esc(p.original_title)}</h2>`:''}<div class="meta"><span>${year(p)}</span><span>Série de anime</span></div><p>${esc(p.overview||'Conheça essa história e explore seus episódios.')}</p><div class="actions"><button class="primary" data-id="${esc(p.id)}">▶ Ver episódios</button><button class="secondary hero-save" data-list="${esc(p.id)}" aria-label="${saved?'Remover de assistir depois':'Salvar para assistir depois'}" aria-pressed="${saved}">${saved?'✓ Salvo':'＋ Minha lista'}</button><button class="secondary hero-info" data-id="${esc(p.id)}" aria-label="Detalhes de ${esc(p.title)}">${icon('info')}</button></div></div></section>`;
+ return `<section class="hero rotating-hero" data-hero-anime="${esc(p.id)}" aria-label="Animes novos e episódios recentes em destaque">${(p.backdrop_path||p.poster_path)?`<img class="hero-art" src="${img(p.backdrop_path||p.poster_path,state.prefs.economy?'w780':'w1280')}" alt="" width="1280" height="720" fetchpriority="high" onerror="this.remove()">`:''}<div class="hero-content"><div class="hero-kicker"><span>${icon('spark')} ${esc(p.highlight_reason||((state.home?.updated||[]).some(x=>String(x.id)===String(p.id))?'Episódio novo':'Em destaque agora'))}</span><span>★ ${rating(p)}</span></div><h1>${esc(p.title)}</h1>${p.original_title&&p.original_title!==p.title?`<h2 class="hero-original-title">${esc(p.original_title)}</h2>`:''}<div class="meta"><span>${year(p)}</span><span>Série de anime</span></div><p>${esc(p.overview||'Conheça essa história e explore seus episódios.')}</p><div class="actions"><button class="primary" data-id="${esc(p.id)}">▶ Ver episódios</button><button class="secondary hero-save" data-list="${esc(p.id)}" aria-label="${saved?'Remover de assistir depois':'Salvar para assistir depois'}" aria-pressed="${saved}">${saved?'✓ Salvo':'＋ Minha lista'}</button><button class="secondary hero-info" data-id="${esc(p.id)}" aria-label="Detalhes de ${esc(p.title)}">${icon('info')}</button></div></div></section>`;
 }
 function bindHero(){
  clearInterval(heroTimer);

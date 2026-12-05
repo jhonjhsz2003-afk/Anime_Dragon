@@ -5,14 +5,15 @@ import {dragonRouter} from './server/dragongif.js';
 import {contentSecurityPolicy} from './server/media-policy.js';
 import {media} from './server/media.js';
 import {providers} from './server/providers.js';
+import {getReleases} from './server/releases.js';
 
-const CATALOG_VERSION='catalog-v3';
+const CATALOG_VERSION='catalog-v4';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const pageNumber=value=>Math.min(500,Math.max(1,Math.trunc(Number(value))||1));
 export const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 async function animeDetail(id){return (await catalogSourceDetail(String(id))).item;}
 function rows(payload){return (payload?.data||[]).map(sourceCardToCatalog);}
-async function catalog(request){
+async function catalog(request,env={},ctx={}){
  const url=new URL(request.url),path=url.pathname;
  if(path==='/api/catalog/home'){
   const payload=await catalogSourceJson('/home?v=3'),carousels=new Map((payload?.data?.carousels||[]).map(row=>[row.key,row.items||[]]));
@@ -39,6 +40,24 @@ async function catalog(request){
   return {ok:true,results:rows(payload),page:Number(payload?.meta?.current_page)||page,totalPages:Math.min(500,Number(payload?.meta?.last_page)||0)};
  }
  if(path==='/api/catalog/releases'){
+  // Prefer TMDB when its server-side credential is configured. The key/token
+  // is read only in the Worker and is never exposed to browser code.
+  if(env.TMDB_API_KEY||env.TMDB_READ_ACCESS_TOKEN){
+   const token=String(env.TMDB_READ_ACCESS_TOKEN||''),key=String(env.TMDB_API_KEY||'');
+   const tmdb=async(path,params={})=>{
+    const query=new URLSearchParams({...params,language:'pt-BR',...(token?{}:{api_key:key})});
+    const response=await fetch('https://api.themoviedb.org/3'+path+'?'+query,{headers:{Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{})},signal:AbortSignal.timeout(9000)});
+    if(!response.ok)throw Object.assign(new Error('TMDB indisponível ('+response.status+').'),{status:502});
+    return response.json();
+   };
+   const discover=async params=>{
+    const result=await tmdb('/discover/tv',{...params,with_origin_country:'JP',with_genres:'16',include_adult:'false'});
+    return {results:Array.isArray(result.results)?result.results:[],totalPages:Number(result.total_pages)||0};
+   };
+   const detail=async id=>tmdb('/tv/'+encodeURIComponent(id));
+   const normalize=item=>({id:'tmdb-'+item.id,provider_id:'tmdb',media_type:'tv',title:item.name||item.original_name||'Anime',original_title:item.original_name||'',overview:item.overview||'',first_air_date:item.first_air_date||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,vote_average:Number(item.vote_average)||0,seasons:(item.seasons||[]).map(s=>({season_number:Number(s.season_number),episode_count:Number(s.episode_count)||0,air_date:s.air_date||null,name:s.name||''})),next_episode_to_air:item.next_episode_to_air||null,last_episode_to_air:item.last_episode_to_air||null});
+   return getReleases({discover,detail,normalize,page:pageNumber(url.searchParams.get('page')),now:new Date(),waitUntil:task=>ctx?.waitUntil?.(task),budgetMs:7000,summary:url.searchParams.get('summary')==='1'});
+  }
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const validDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
   const home=await catalogSourceJson('/home?v=3');

@@ -64,6 +64,19 @@ test('a bounded response can retain usable dates while slow details finish in th
 test('complete discovery outages produce a retryable error instead of an invented calendar',async()=>{
  await assert.rejects(getReleases({now,discover:async()=>{throw Error('Offline');},detail:async()=>null}),error=>error.status===503&&/lançamentos/.test(error.message));
 });
+test('the public Worker can use the server-side TMDB credential for future anime premieres',async t=>{
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async(input,options={})=>{
+  const address=new URL(input);calls.push({path:address.pathname,auth:options.headers?.Authorization||''});
+  if(address.pathname==='/3/discover/tv')return Response.json({results:[{id:42,name:'Estreia TMDB',first_air_date:'2099-02-03',poster_path:'/poster.jpg'}],total_pages:2});
+  assert.fail('summary mode must not fetch details');
+ });
+ const response=await worker.fetch(new Request('https://catalog.test/api/catalog/releases?page=1&summary=1'),{TMDB_READ_ACCESS_TOKEN:'test-token'},{});
+ const data=await response.json();
+ assert.equal(response.status,200);assert.equal(data.source,'TMDB');assert.equal(data.items.length,1);
+ assert.equal(data.items[0].anime.title,'Estreia TMDB');assert.equal(data.items[0].anime.provider_id,'tmdb');
+ assert.ok(calls.length>=1);assert.ok(calls.every(call=>call.auth==='Bearer test-token'));
+});
 test('the public Worker route returns release data from the current catalog source',async t=>{
  const calls=[];
  t.mock.method(globalThis,'fetch',async input=>{
