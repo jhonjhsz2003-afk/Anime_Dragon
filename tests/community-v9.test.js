@@ -39,37 +39,3 @@ test('existing base64 avatars and D1 binary array results both remain readable',
  const t=await setup();await t.env.DB.prepare('INSERT INTO profile_media(user_id,mime,data) VALUES(?,?,?)').bind(t.a.user.id,'image/gif',encoded).run();
  const response=await t.call('/api/avatar/'+t.a.user.id);assert.deepEqual(new Uint8Array(await response.arrayBuffer()),expected);
 });
-
-test('community accepts opaque catalog IDs so comments work for alphanumeric anime slugs',async()=>{
- const t=await setup();
- const response=await t.call('/api/community/anime_42-season-2?view=threads');
- assert.equal(response.status,200);
- const data=await response.json();
- assert.equal(data.ok,true);
- assert.deepEqual(data.comments,[]);
-});
-
-test('watched endpoint counts unique users and reflects each account marking',async()=>{
- const t=await setup(),id='anime_42-season-2';
- let data=await(await t.call('/api/community/watched?ids='+id)).json();
- assert.deepEqual(data.items,[{id,count:0,watched:false}]);
- assert.equal((await t.call('/api/community/'+id,{action:'watched',enabled:true},t.a.cookie)).status,200);
- assert.equal((await t.call('/api/community/'+id,{action:'watched',enabled:true},t.a.cookie)).status,200);
- data=await(await t.call('/api/community/watched?ids='+id,null,t.a.cookie)).json();
- assert.deepEqual(data.items,[{id,count:1,watched:true}]);
- const other=await(await t.call('/api/community/watched?ids='+id,null,t.b.cookie)).json();
- assert.deepEqual(other.items,[{id,count:1,watched:false}]);
- await t.call('/api/community/'+id,{action:'watched',enabled:false},t.a.cookie);
- data=await(await t.call('/api/community/watched?ids='+id,null,t.a.cookie)).json();
- assert.deepEqual(data.items,[{id,count:0,watched:false}]);
-});
-
-test('opaque catalog IDs can save and retrieve favorites and watch status',async()=>{
- const t=await setup();
- const save=await t.call('/api/community/anime_42-season-2',{action:'collection',kind:'favorite',enabled:true},t.a.cookie);
- assert.equal(save.status,200);
- const read=await t.call('/api/community/anime_42-season-2',null,t.a.cookie);
- assert.deepEqual((await read.json()).collections,['favorite']);
- const library=await t.call('/api/community/collections',null,t.a.cookie);
- assert.equal((await library.json()).items[0].anime_id,'anime_42-season-2');
-});

@@ -1,85 +1,57 @@
-import {validCatalogSourceId,catalogSourceJson,sourceCardToCatalog,catalogSourceDetail,catalogSourceSeason,catalogSourcePlayback} from './server/catalog-source.js';
+import {animeFireId,animeFireJson,animeFireCardToCatalog,animeFireDetail,animeFireSeason,animeFirePlayback} from './server/anfire.js';
 import {community} from './server/community.js';
 import {auth,cleanupSessions} from './server/auth.js';
 import {dragonRouter} from './server/dragongif.js';
 import {contentSecurityPolicy} from './server/media-policy.js';
 import {media} from './server/media.js';
 import {providers} from './server/providers.js';
-import {getReleases} from './server/releases.js';
-import {verifyJapaneseCards} from './server/anilist-index.js';
-import {getAniListReleases} from './server/anilist-releases.js';
 
-const CATALOG_VERSION='catalog-v12-jp-index-id';
+const CATALOG_VERSION='animefire-api-v2';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
+async function mapLimit(items,limit,mapper){const output=Array(items.length);let cursor=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(cursor<items.length){const index=cursor++;try{output[index]=await mapper(items[index],index);}catch{output[index]=null;}}}));return output;}
+const validDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+const localDate=value=>{const parts=new Intl.DateTimeFormat('en',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value));return ['year','month','day'].map(type=>parts.find(part=>part.type===type).value).join('-');};
 const pageNumber=value=>Math.min(500,Math.max(1,Math.trunc(Number(value))||1));
 export const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
-async function animeDetail(id){return (await catalogSourceDetail(String(id))).item;}
-async function rows(payload,env={}){const cards=payload?.data||[],accepted=await verifyJapaneseCards(cards,20);return cards.filter(card=>accepted.has(String(card.id))).map(sourceCardToCatalog);}
-async function catalog(request,env={},ctx={}){
+async function animeDetail(id){return (await animeFireDetail(String(id))).item;}
+function rows(payload){return (payload?.data||[]).map(animeFireCardToCatalog);}
+async function catalog(request){
  const url=new URL(request.url),path=url.pathname;
  if(path==='/api/catalog/home'){
-  const payload=await catalogSourceJson('/home?v=3'),carousels=new Map((payload?.data?.carousels||[]).map(row=>[row.key,row.items||[]]));
-  const rawGroups={
-   hero:payload?.data?.hero?.items||[],
-   trending:carousels.get('top-airing')||[],
-   top:carousels.get('top-10')||[],
-   popular:carousels.get('most-liked')||[],
-   recent:carousels.get('new-animes')||[],
-   updated:(carousels.get('new-episodes')||[]).map(row=>row?.anime||row?.anime_card||row?.card||null).filter(Boolean)
-  };
-  const groups=Object.values(rawGroups),candidates=[],seen=new Set();
-  for(let index=0;index<Math.max(0,...groups.map(group=>group.length))&&candidates.length<48;index++){
-   for(const group of groups){const card=group[index],id=String(card?.id||'');if(card&&id&&!seen.has(id)&&candidates.length<48){seen.add(id);candidates.push(card);}}
-  }
-  const accepted=await verifyJapaneseCards(candidates,48);
-  const mapRows=items=>items.filter(card=>accepted.has(String(card.id))).map(sourceCardToCatalog);
-  const hero=mapRows(rawGroups.hero),trending=mapRows(rawGroups.trending),top=mapRows(rawGroups.top),popular=mapRows(rawGroups.popular),recent=mapRows(rawGroups.recent),updated=mapRows(rawGroups.updated);
+  const payload=await animeFireJson('/home?v=3'),carousels=new Map((payload?.data?.carousels||[]).map(row=>[row.key,row.items||[]]));
+  const hero=rows({data:payload?.data?.hero?.items||[]}),trending=rows({data:carousels.get('top-airing')||[]}),top=rows({data:carousels.get('top-10')||[]}),popular=rows({data:carousels.get('most-liked')||[]}),recent=rows({data:carousels.get('new-animes')||[]});
+  const episodeRows=(carousels.get('new-episodes')||[]).slice(0,8);
+  const updatedRows=(await mapLimit(episodeRows,4,async ep=>{const playback=(await animeFireJson(`/episode/${encodeURIComponent(ep.id)}?v=3`))?.data,anime=playback?.anime;if(!animeFireId(anime?.id))return null;const item=animeFireCardToCatalog({...anime,status:'airing'});item.last_episode_to_air={season_number:Number(playback.season)||1,episode_number:Number(playback.number)||1,name:playback.title||ep.title||'',air_date:localDate(ep.created_at||new Date().toISOString()),animefire_episode_id:String(ep.id)};return item;})).filter(Boolean);
+  const updated=[...new Map(updatedRows.map(item=>[String(item.id),item])).values()];
   const featured=hero.length?hero:trending.slice(0,8),distinct=new Map([...trending,...hero,...popular].map(item=>[String(item.id),item]));
-  return {ok:true,catalogVersion:CATALOG_VERSION,trending:trending.length?trending:[...distinct.values()],anime:trending,featured,updated,top,popular,upcoming:[],recent,trendingSource:'primary',updatedAt:new Date().toISOString()};
+  return {ok:true,catalogVersion:CATALOG_VERSION,trending:trending.length?trending:[...distinct.values()],anime:trending,featured,updated,top,popular,upcoming:[],recent,trendingSource:'animefire',updatedAt:new Date().toISOString()};
  }
  if(path==='/api/catalog/search'){
   const q=url.searchParams.get('q')?.trim().slice(0,120)||'',page=pageNumber(url.searchParams.get('page'));
   if(!q)return {ok:true,results:[],page:1,totalPages:0};
-  const payload=await catalogSourceJson(`/animes/pesquisar?${new URLSearchParams({q,page:String(page),v:'3'})}`);
-  return {ok:true,results:await rows(payload,env),page:Number(payload?.meta?.current_page)||page,totalPages:Math.min(500,Number(payload?.meta?.last_page)||0)};
+  const payload=await animeFireJson(`/animes/pesquisar?${new URLSearchParams({q,page:String(page),v:'3'})}`);
+  return {ok:true,results:rows(payload),page:Number(payload?.meta?.current_page)||page,totalPages:Math.min(500,Number(payload?.meta?.last_page)||0)};
  }
  if(path==='/api/catalog/discover'){
   const page=pageNumber(url.searchParams.get('page')),genre=url.searchParams.get('genre')||'',audio=url.searchParams.get('audio')||'';
   const params=new URLSearchParams({page:String(page),v:'3'});if(genre)params.set('genre',genre);if(audio)params.set('audio',audio);
-  const payload=await catalogSourceJson(`/animes?${params}`);
-  return {ok:true,results:await rows(payload,env),page:Number(payload?.meta?.current_page)||page,totalPages:Math.min(500,Number(payload?.meta?.last_page)||0)};
+  const payload=await animeFireJson(`/animes?${params}`);
+  return {ok:true,results:rows(payload),page:Number(payload?.meta?.current_page)||page,totalPages:Math.min(500,Number(payload?.meta?.last_page)||0)};
  }
  if(path==='/api/catalog/releases'){
-  // Prefer TMDB when its server-side credential is configured. The key/token
-  // is read only in the Worker and is never exposed to browser code.
-  if(env.TMDB_API_KEY||env.TMDB_READ_ACCESS_TOKEN){
-   const token=String(env.TMDB_READ_ACCESS_TOKEN||''),key=String(env.TMDB_API_KEY||'');
-   const tmdb=async(path,params={})=>{
-    const query=new URLSearchParams({...params,language:'pt-BR',...(token?{}:{api_key:key})});
-    const response=await fetch('https://api.themoviedb.org/3'+path+'?'+query,{headers:{Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{})},signal:AbortSignal.timeout(9000)});
-    if(!response.ok)throw Object.assign(new Error('TMDB indisponível ('+response.status+').'),{status:502});
-    return response.json();
-   };
-   const isJapaneseAnime=item=>item?.original_language==='ja'&&Array.isArray(item?.origin_country)&&item.origin_country.includes('JP')&&Array.isArray(item?.genre_ids)&&item.genre_ids.includes(16);
-   const discover=async params=>{
-    const result=await tmdb('/discover/tv',{...params,with_origin_country:'JP',with_original_language:'ja',with_genres:'16',include_adult:'false'});
-    return {results:(Array.isArray(result.results)?result.results:[]).filter(isJapaneseAnime),totalPages:Number(result.total_pages)||0};
-   };
-   const detail=async id=>{const item=await tmdb('/tv/'+encodeURIComponent(id));return item?.original_language==='ja'&&item?.origin_country?.includes('JP')&&item?.genres?.some(genre=>Number(genre.id)===16)?item:null;};
-   const normalize=item=>({id:'tmdb-'+item.id,provider_id:'tmdb',media_type:'tv',title:item.name||item.original_name||'Anime',original_title:item.original_name||'',overview:item.overview||'',first_air_date:item.first_air_date||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,vote_average:Number(item.vote_average)||0,seasons:(item.seasons||[]).map(s=>({season_number:Number(s.season_number),episode_count:Number(s.episode_count)||0,air_date:s.air_date||null,name:s.name||''})),next_episode_to_air:item.next_episode_to_air||null,last_episode_to_air:item.last_episode_to_air||null});
-   return getReleases({discover,detail,normalize,page:pageNumber(url.searchParams.get('page')),now:new Date(),waitUntil:task=>ctx?.waitUntil?.(task),budgetMs:7000,summary:url.searchParams.get('summary')==='1'});
-  }
-  return getAniListReleases({page:pageNumber(url.searchParams.get('page'))});
+  const home=await animeFireJson('/home?v=3'),carousels=new Map((home?.data?.carousels||[]).map(row=>[row.key,row.items||[]])),episodeRows=(carousels.get('new-episodes')||[]).slice(0,12);
+  const items=(await mapLimit(episodeRows,4,async row=>{const episode=(await animeFireJson(`/episode/${encodeURIComponent(row.id)}?v=3`))?.data,anime=episode?.anime,date=localDate(row.created_at||new Date().toISOString());if(!animeFireId(anime?.id)||!validDate(date))return null;const card=animeFireCardToCatalog({...anime,status:'airing'}),season=Number(episode.season)||1,number=Number(episode.number)||1;return {key:`${anime.id}:episode:${season}:${number}:${date}`,kind:'episode',air_date:date,season_number:season,episode_number:number,episode_name:episode.title||row.title||'',anime:card,isRecent:true};})).filter(Boolean);
+  items.sort((a,b)=>b.air_date.localeCompare(a.air_date)||String(a.anime.title).localeCompare(String(b.anime.title),'pt-BR'));
+  const page=pageNumber(url.searchParams.get('page'));return {ok:true,items:page===1?items:[],asOf:localDate(new Date().toISOString()),from:localDate(new Date().toISOString()),timeZone:'America/Sao_Paulo',source:'AnimeFire',page,totalPages:items.length?1:0,hasMore:false,summary:false};
  }
-
  const detail=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})$/);
- if(detail)return {ok:true,item:(await catalogSourceDetail(detail[1])).item};
+ if(detail)return {ok:true,item:(await animeFireDetail(detail[1])).item};
  const season=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/season\/(\d{1,4})$/);
- if(season)return {ok:true,season:(await catalogSourceSeason(season[1],Number(season[2]))).season};
+ if(season)return {ok:true,season:(await animeFireSeason(season[1],Number(season[2]))).season};
  const similar=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/recommendations$/);
- if(similar){const item=(await catalogSourceDetail(similar[1])).item;return {ok:true,results:await rows({data:item.recommendations||[]},env)};}
+ if(similar){const item=(await animeFireDetail(similar[1])).item;return {ok:true,results:item.recommendations||[]};}
  const videos=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/videos$/);
- if(videos){const item=(await catalogSourceDetail(videos[1])).item;return {ok:true,trailer:item.primary?.trailer?{url:item.primary.trailer,source:'catalog'}:null};}
+ if(videos){const item=(await animeFireDetail(videos[1])).item;return {ok:true,trailer:item.animefire?.trailer?{url:item.animefire.trailer,source:'animefire'}:null};}
  throw fail(404,'Página não encontrada.');
 }export default {
   async fetch(request, env, ctx) {
@@ -99,60 +71,33 @@ async function catalog(request,env={},ctx={}){
       if (url.pathname.startsWith('/api/community/')) return await community(request,env,animeDetail);
       if (url.pathname.startsWith('/api/auth/')) return await auth(request,env);
       if (request.method !== 'GET') return json({ok:false,error:'Método não permitido.'},405,{Allow:'GET'});
-      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'44.4.1',catalogVersion:CATALOG_VERSION,playbackProviders:providers().map(({id})=>id)});
+      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'40.0.1',catalogVersion:CATALOG_VERSION,catalogSource:'AnimeFire',playbackProviders:providers().map(({id})=>id)});
       if(url.pathname==='/api/subtitles')return json({ok:true,available:false,subtitles:[],reason:'As legendas são fornecidas pela fonte de vídeo, quando disponíveis.'});
       if (url.pathname === '/api/playback/providers') return json({ok:true,providers:providers(env).map(({id,name,role})=>({id,name,role}))});
       if (url.pathname === '/api/playback') {
         const id=url.searchParams.get('id'),s=url.searchParams.get('season'),ep=url.searchParams.get('episode'),episodeId=url.searchParams.get('episodeId')||'';
-        if (!validCatalogSourceId(id)||!/^\d{1,4}$/.test(s||'')||!/^\d{1,5}$/.test(ep||'')||Number(s)>1000||Number(ep)<1||Number(ep)>10000||(episodeId&&!validCatalogSourceId(episodeId)))
+        if (!animeFireId(id)||!/^\d{1,4}$/.test(s||'')||!/^\d{1,5}$/.test(ep||'')||Number(s)>1000||Number(ep)<1||Number(ep)>10000||(episodeId&&!animeFireId(episodeId)))
           throw fail(400,'Episódio inválido.');
-        if(url.searchParams.has('provider')&&!['auto','primary'].includes(url.searchParams.get('provider')))throw fail(400,'Provedor não encontrado.');
-        const anime=await animeDetail(id),result=await catalogSourcePlayback(anime,Number(s),Number(ep),episodeId);
+        if(url.searchParams.has('provider')&&!['auto','animefire'].includes(url.searchParams.get('provider')))throw fail(400,'Provedor não encontrado.');
+        const anime=await animeDetail(id),result=await animeFirePlayback(anime,Number(s),Number(ep),episodeId);
         const streams=result.streams||[];
-        return json({ok:true,available:streams.length>0,streams,providers:[{id:'primary',name:'Player',available:streams.length>0,reason:result.reason||''}],reason:streams.length?'':result.reason||'Nenhuma fonte disponível.'});
+        return json({ok:true,available:streams.length>0,streams,providers:[{id:'animefire',name:'AnimeFire',available:streams.length>0,reason:result.reason||''}],reason:streams.length?'':result.reason||'Nenhuma fonte disponível.'});
       }
       if (!/^\/api\/catalog\//.test(url.pathname)) throw fail(404,'Página não encontrada.');
       const cache=globalThis.caches?.default;
       const cacheUrl=new URL(url);cacheUrl.searchParams.set('_catalogVersion',CATALOG_VERSION);
       const key=new Request(cacheUrl.toString(),{method:'GET'});
-      const staleUrl=new URL(cacheUrl);staleUrl.searchParams.set('_staleCatalog','1');
-      const staleKey=new Request(staleUrl.toString(),{method:'GET'});
       const hit=cache?await cache.match(key):null;
       if (hit) return hit;
       const data=await catalog(request,env,ctx);
       const homeRequest=url.pathname==='/api/catalog/home';
       const response=json(data,200,{'Cache-Control':data.summary?'public, max-age=15, s-maxage=15':homeRequest?'public, max-age=30, s-maxage=120':'public, max-age=60, s-maxage=60'});
-      if (cache) {
-        ctx.waitUntil(cache.put(key,response.clone()));
-        if(homeRequest) {
-          const staleHeaders=new Headers(response.headers);
-          staleHeaders.set('Cache-Control','public, max-age=21600');
-          staleHeaders.set('X-Catalog-Stale-Until','6h');
-          ctx.waitUntil(cache.put(staleKey,new Response(response.clone().body,{status:response.status,headers:staleHeaders})));
-        }
-      }
+      if (cache) ctx.waitUntil(cache.put(key,response.clone()));
       return response;
     } catch(e) {
-      // Diagnóstico seguro: detalhes ficam apenas nos logs do Worker (wrangler tail),
-      // nunca são enviados ao navegador para não expor informações internas.
-      console.error('[AnimeDragon] request failed', {
-        path: url.pathname,
-        method: request.method,
-        name: e?.name || 'Error',
-        message: String(e?.message || 'unknown error').slice(0, 300),
-        status: Number(e?.status) || null,
-        cause: String(e?.cause?.message || '').slice(0, 200)
-      });
-      if(request.method==='GET'&&url.pathname==='/api/catalog/home') {
-        const cache=globalThis.caches?.default;
-        if(cache) {
-          const staleUrl=new URL(url);staleUrl.searchParams.set('_catalogVersion',CATALOG_VERSION);staleUrl.searchParams.set('_staleCatalog','1');
-          const stale=await cache.match(new Request(staleUrl.toString(),{method:'GET'}));
-          if(stale) { const headers=new Headers(stale.headers);headers.set('X-Catalog-Cache','stale');headers.set('Cache-Control','public, max-age=30');return new Response(stale.body,{status:stale.status,headers}); }
-        }
-      }
       return json({ok:false,error:e.status?e.message:'Serviço temporariamente indisponível. Tente novamente.'},e.status || 503);
     }
   },
   async scheduled(controller,env,ctx) { if(env.DB) ctx.waitUntil(cleanupSessions(env)); }
 };
+

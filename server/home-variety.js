@@ -5,7 +5,7 @@ export function diversifyHomeRails(rails, limit=20){
  for(const name of names){
   const ids=new Set();
   unique[name]=(rails[name]||[]).filter(item=>{
-   const id=Number(item?.id);if(!Number.isSafeInteger(id)||id<1||ids.has(id))return false;
+   const id=String(item?.id||'');if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||ids.has(id))return false;
    ids.add(id);return true;
   });
  }
@@ -13,14 +13,14 @@ export function diversifyHomeRails(rails, limit=20){
  const used=new Set();
  // Notícias da semana têm prioridade. As outras listas são alternadas para
  // impedir que uma vitrine consuma todos os animes antes da próxima.
- for(const item of unique.updated.slice(0,Math.min(limit,18))){output.updated.push(item);used.add(Number(item.id))}
+ for(const item of unique.updated.slice(0,Math.min(limit,18))){output.updated.push(item);used.add(String(item.id))}
  const order=['recent','top','popular','trending'];
  for(let round=0;round<limit;round++){
   let madeProgress=false;
   for(const name of order){
    if(output[name].length>=limit)continue;
-   const next=unique[name].find(item=>!used.has(Number(item.id)));
-   if(next){output[name].push(next);used.add(next.id);madeProgress=true}
+   const next=unique[name].find(item=>!used.has(String(item.id)));
+   if(next){output[name].push(next);used.add(String(next.id));madeProgress=true}
   }
   if(!madeProgress)break;
  }
@@ -30,7 +30,7 @@ export function diversifyHomeRails(rails, limit=20){
   if(!unique[name].length)continue;
   for(const item of unique[name]){
    if(output[name].length>=Math.min(6,limit))break;
-   if(!output[name].some(p=>Number(p.id)===Number(item.id)))output[name].push(item);
+   if(!output[name].some(p=>String(p.id)===String(item.id)))output[name].push(item);
   }
  }
  return output;

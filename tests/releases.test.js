@@ -64,74 +64,12 @@ test('a bounded response can retain usable dates while slow details finish in th
 test('complete discovery outages produce a retryable error instead of an invented calendar',async()=>{
  await assert.rejects(getReleases({now,discover:async()=>{throw Error('Offline');},detail:async()=>null}),error=>error.status===503&&/lançamentos/.test(error.message));
 });
-test('the public Worker can use the server-side TMDB credential for future anime premieres',async t=>{
- const calls=[];
- t.mock.method(globalThis,'fetch',async(input,options={})=>{
-  const address=new URL(input);calls.push({path:address.pathname,auth:options.headers?.Authorization||''});
-  if(address.pathname==='/3/discover/tv'){assert.equal(address.searchParams.get('with_original_language'),'ja');assert.equal(address.searchParams.get('with_origin_country'),'JP');assert.equal(address.searchParams.get('with_genres'),'16');return Response.json({results:[{id:42,name:'Estreia TMDB',first_air_date:'2099-02-03',poster_path:'/poster.jpg',original_language:'ja',origin_country:['JP'],genre_ids:[16],genre_ids:[16]},{id:43,name:'Série coreana',first_air_date:'2099-02-03',original_language:'ko',origin_country:['KR'],genre_ids:[16]},{id:44,name:'Série japonesa comum',first_air_date:'2099-02-03',original_language:'ja',origin_country:['JP'],genre_ids:[18]}],total_pages:2});}
-  assert.fail('summary mode must not fetch details');
- });
- const response=await worker.fetch(new Request('https://catalog.test/api/catalog/releases?page=1&summary=1'),{TMDB_READ_ACCESS_TOKEN:'test-token'},{});
- const data=await response.json();
- assert.equal(response.status,200);assert.equal(data.source,'TMDB');assert.equal(data.items.length,1);
- assert.equal(data.items[0].anime.title,'Estreia TMDB');assert.equal(data.items[0].anime.provider_id,'tmdb');
- assert.ok(calls.length>=1);assert.ok(calls.every(call=>call.auth==='Bearer test-token'));
-});
-test('the public Worker fallback shows future Japanese premieres and airing episodes without TMDB secrets', async t => {
- const original = globalThis.fetch;
- const airingAt = Math.floor(Date.parse('2099-01-03T15:00:00Z') / 1000);
- globalThis.fetch = async (input, options = {}) => {
-  const address = new URL(input);
-  if (address.hostname === 'graphql.anilist.co') return Response.json({ data: {
-   premieres: { pageInfo: { lastPage: 1 }, media: [
-    { id: 901, isAdult: false, format: 'TV', startDate: { year: 2099, month: 1, day: 2 }, title: { romaji: 'Premiere Anime', english: 'Premiere Anime', native: 'Premiere Anime' }, synonyms: [] }
-   ] },
-   schedule: { pageInfo: { lastPage: 1 }, airingSchedules: [
-    { airingAt, episode: 12, media: { id: 902, isAdult: false, countryOfOrigin: 'JP', format: 'TV', title: { romaji: 'Schedule Anime', english: 'Schedule Anime', native: 'Schedule Anime' }, synonyms: [] } }
-   ] }
-  } });
-  if (address.hostname === 'api.animefire.one' && address.pathname === '/home') return Response.json({ data: {
-   hero: { items: [
-    { id: 'premiere_anime', titles: { BR: 'Premiere Anime', US: 'Premiere Anime' }, poster_src: 'https://img.example/premiere.jpg', published_at: '2099-01-02' },
-    { id: 'schedule_anime', titles: { BR: 'Schedule Anime', US: 'Schedule Anime' }, poster_src: 'https://img.example/schedule.jpg', published_at: '2026-01-01', status: 'airing' }
-   ] }, carousels: []
-  } });
-  assert.fail('The matched feed entries should not need extra title searches: ' + address.href);
- };
- t.after(() => { globalThis.fetch = original; });
- const response = await worker.fetch(new Request('https://catalog.test/api/catalog/releases?page=1&summary=1'), {}, {});
- const data = await response.json();
- assert.equal(response.status, 200);
- assert.equal(data.ok, true);
- assert.equal(data.source, 'AniList + AnimeFire');
- assert.deepEqual(data.items.map(event => [event.kind, event.anime.id]), [
-  ['series', 'premiere_anime'], ['episode', 'schedule_anime']
- ]);
- assert.equal(data.items[1].episode_number, 12);
-});
-import { getAniListReleases } from '../server/anilist-releases.js';
-test('AniList fallback keeps episodes that air later today in the Brazil timezone', async t => {
- const original = globalThis.fetch;
- const now = new Date('2026-10-07T15:00:00Z');
- const airingAt = Math.floor(Date.parse('2026-10-07T16:00:00Z') / 1000);
- globalThis.fetch = async input => {
-  const address = new URL(input);
-  if (address.hostname === 'graphql.anilist.co') return Response.json({ data: {
-   premieres: { pageInfo: { lastPage: 1 }, media: [] },
-   schedule: { pageInfo: { lastPage: 1 }, airingSchedules: [
-    { airingAt, episode: 4, media: { id: 904, isAdult: false, countryOfOrigin: 'JP', format: 'TV', title: { romaji: 'Same Day Anime', english: 'Same Day Anime', native: '同日アニメ' }, synonyms: [] } }
-   ] }
-  } });
-  if (address.hostname === 'api.animefire.one' && address.pathname === '/home') return Response.json({ data: {
-   hero: { items: [{ id: 'same_day_anime', titles: { BR: 'Same Day Anime', US: 'Same Day Anime', JP: '同日アニメ' }, poster_src: 'https://img.example/same-day.jpg' }] },
-   carousels: []
-  } });
-  assert.fail('Unexpected upstream request: ' + address.href);
- };
- t.after(() => { globalThis.fetch = original; });
- const result = await getAniListReleases({ page: 1, now });
- assert.equal(result.items.length, 1);
- assert.equal(result.items[0].kind, 'episode');
- assert.equal(result.items[0].air_date, '2026-10-07');
- assert.equal(result.items[0].episode_number, 4);
+test('the public Worker route validates anime, reuses the TMDB cache and keeps future seasons with zero episodes',async t=>{
+ const current=releaseToday(),dateAt=days=>new Date(Date.parse(current+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
+ const records=new Map([[909001,anime(909001,{first_air_date:dateAt(3)})],[909002,anime(909002,{seasons:[{season_number:2,air_date:dateAt(2),episode_count:0}]})],[909003,anime(909003,{next_episode_to_air:{air_date:dateAt(1),season_number:1,episode_number:13}})]]),calls=[];
+ t.mock.method(globalThis,'fetch',async url=>{const address=new URL(url);calls.push(address);assert.equal(address.hostname,'api.themoviedb.org');if(address.pathname.includes('/discover/'))return Response.json({results:[...records.values(),{...anime(909004,{first_air_date:dateAt(1)}),genres:[{id:28}]}],page:1,total_pages:1});return Response.json(records.get(Number(address.pathname.split('/').at(-1))));});
+ const env={TMDB_API_KEY:'releases-public-route-test'},request=new Request('https://catalog.test/api/catalog/releases?page=1');
+ const preview=await worker.fetch(new Request(request.url+'&summary=1'),env,{}),summary=await preview.json();assert.equal(preview.status,200);assert.equal(summary.summary,true);assert.deepEqual(summary.items.map(entry=>entry.kind),['series']);assert.match(preview.headers.get('Cache-Control'),/s-maxage=15/);assert.equal(calls.length,2);
+ const response=await worker.fetch(request,env,{}),data=await response.json();assert.equal(response.status,200);assert.match(response.headers.get('Cache-Control'),/public/);assert.equal(data.asOf,current);assert.deepEqual(data.items.map(entry=>entry.kind),['episode','season','series']);assert.equal(data.items[1].season_number,2);assert.equal(data.items[1].episode_number,null);
+ assert.ok(data.items.every(entry=>entry.air_date>current));assert.match(response.headers.get('Cache-Control'),/s-maxage=60/);assert.equal(calls.length,5);await worker.fetch(request,env,{});assert.equal(calls.length,5);
 });

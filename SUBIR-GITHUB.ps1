@@ -1,4 +1,4 @@
-# AnimeDragon v38 - Publicacao no GitHub
+# AnimeDragon 40.0.1 - Publicacao no GitHub
 # Pode ser executado como .ps1 ou colado no PowerShell aberto na pasta do projeto.
 # Nao usar "git push --force": este script preserva o historico do repositorio.
 $ErrorActionPreference = 'Stop'
@@ -46,7 +46,7 @@ $stage = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('AnimeDra
 
 Write-Host "Pasta encontrada: $source" -ForegroundColor Cyan
 Write-Host "Repositorio destino: $repo" -ForegroundColor Cyan
-Write-Host 'Publicando AnimeDragon v38...' -ForegroundColor Cyan
+Write-Host 'Publicando AnimeDragon 40.0.1...' -ForegroundColor Cyan
 
 try {
     & git clone --branch main --single-branch $repo $stage
@@ -56,8 +56,8 @@ try {
         Where-Object { $_.Name -ne '.git' } |
         Remove-Item -Recurse -Force
 
-    $gifDir = Join-Path -Path $source -ChildPath 'webssets\profile-media\GIFs'
-    $stickDir = Join-Path -Path $source -ChildPath 'webssets\profile-media\Stickers'
+    $gifDir = Join-Path -Path $source -ChildPath 'web\assets\profile-media\GIFs'
+    $stickDir = Join-Path -Path $source -ChildPath 'web\assets\profile-media\Stickers'
     & robocopy $source $stage /E /R:1 /W:1 /XD .git .local node_modules .wrangler coverage test-results playwright-report $gifDir $stickDir /XF '.env' '.env.*' '.dev.vars' '.dev.vars.*' '*.pem' '*.key' '*.zip' '*.p12' '*.pfx' '.npmrc' 'rclone.conf' /NFL /NDL /NJH /NJS /NP
     if ($LASTEXITCODE -ge 8) { throw 'Falha ao copiar arquivos (robocopy).' }
 
@@ -76,7 +76,7 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw 'Falha no push. Verifique o login no GitHub e a permissao da branch main.'
         }
-        Write-Host 'AnimeDragon v38 publicado com sucesso no GitHub!' -ForegroundColor Green
+        Write-Host 'AnimeDragon 40.0.1 publicado com sucesso no GitHub!' -ForegroundColor Green
     }
 } finally {
     if (Test-Path -LiteralPath $stage) {

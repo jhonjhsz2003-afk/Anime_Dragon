@@ -47,7 +47,7 @@ export async function database(env) {
 
         env.DB.prepare("INSERT OR IGNORE INTO anime_library SELECT * FROM anime_collections WHERE NOT EXISTS(SELECT 1 FROM app_config WHERE key='library_v9')"),
 
-        env.DB.prepare("INSERT OR IGNORE INTO app_config(key,value) VALUES('library_v9','1'),('primary_ids_v1','1')")
+        env.DB.prepare("INSERT OR IGNORE INTO app_config(key,value) VALUES('library_v9','1'),('animefire_ids_v1','1')")
 
       ]);
 
@@ -57,9 +57,9 @@ export async function database(env) {
 
       const generated=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
 
-      // One atomic upsert returns the existing key or initializes it without
-      // spending a second D1 query during first registration on legacy schemas.
-      const row=await env.DB.prepare("INSERT INTO app_config(key,value) VALUES('installation_key',?) ON CONFLICT(key) DO UPDATE SET value=app_config.value RETURNING value").bind(env.AUTH_SECRET || generated).first();
+      await env.DB.prepare("INSERT OR IGNORE INTO app_config(key,value) VALUES('installation_key',?)").bind(env.AUTH_SECRET || generated).run();
+
+      const row=await env.DB.prepare("SELECT value FROM app_config WHERE key='installation_key'").first();
 
       const secret=env.AUTH_SECRET || row.value;
 
@@ -90,13 +90,13 @@ async function migrateAnimeIds(db){
     ['leaderboard_sessions','user_id,session_key,anime_id,season,episode,started_at,last_ping_at,active_ms','user_id TEXT NOT NULL,session_key TEXT NOT NULL,anime_id TEXT NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,started_at INTEGER NOT NULL,last_ping_at INTEGER NOT NULL,active_ms INTEGER NOT NULL DEFAULT 0','PRIMARY KEY(user_id)']
   ];
   const names=specs.map(([table])=>`'${table}'`).join(',');
-  const layouts=await db.prepare(`SELECT name,sql,(SELECT value FROM app_config WHERE key='primary_ids_v1') AS migrated FROM sqlite_master WHERE type='table' AND name IN (${names})`).all();
+  const layouts=await db.prepare(`SELECT name,sql,(SELECT value FROM app_config WHERE key='animefire_ids_v1') AS migrated FROM sqlite_master WHERE type='table' AND name IN (${names})`).all();
   if(layouts.results?.[0]?.migrated)return;
   const definitions=new Map((layouts.results||[]).map(row=>[row.name,row.sql||'']));
   let changed=false;
   for(const [table,columns,definition,keys] of specs){
     if(!/\banime_id\s+INTEGER\b/i.test(definitions.get(table)||''))continue;
-    const backup=`${table}_primary_v1`;
+    const backup=`${table}_animefire_v1`;
     await db.batch([
       db.prepare(`ALTER TABLE ${table} RENAME TO ${backup}`),
       db.prepare(`CREATE TABLE ${table}(${definition},${keys})`),
@@ -134,8 +134,7 @@ export const schema = [
 
 
 
-`CREATE TABLE IF NOT EXISTS anime_watched(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id))`,
-  `CREATE TABLE IF NOT EXISTS anime_library(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('favorite','watchlater','watching','completed','paused','dropped')),created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,kind))`,
+ `CREATE TABLE IF NOT EXISTS anime_library(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('favorite','watchlater','watching','completed','paused','dropped')),created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,kind))`,
 
  `CREATE UNIQUE INDEX IF NOT EXISTS library_status_unique ON anime_library(user_id,anime_id) WHERE kind IN ('watching','completed','paused','dropped')`,
 

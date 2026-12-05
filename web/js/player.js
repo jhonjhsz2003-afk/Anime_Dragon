@@ -1,4 +1,4 @@
-import {isPlayerSource} from './sources.js?v=43.0.0';
+import {isAnimeFireSource} from './sources.js?v=40.0.0';
 import {chooseCaption} from './caption-language.js?v=9.6.1';
 import {disposeMedia} from './media-lifecycle.js?v=9.6.1';
 import {createPlaybackWatchdog,preferredAlternative,createPlaybackRecovery} from './playback-watchdog.js?v=14.0.0';
@@ -51,7 +51,7 @@ export async function startMedia(video,alive=()=>true){
   }
 }
 
-// Somente fontes diretas aprovadas são aceitas pelo player.
+// Somente fontes diretas do AnimeFire são aceitas pelo player.
 export function mountWatchPlayer(host, options) {
   const o=options, e=escapeHTML, abort=new AbortController(), q=s=>host.querySelector(s);
   const externalDiscussion=host.parentElement?.querySelector('#discussion');
@@ -86,7 +86,7 @@ export function mountWatchPlayer(host, options) {
   const openingSkip=createOpeningSkip({video,button:q('[data-opening-skip]'),load:async args=>{const intro=sources[selected]?.chapters?.find(x=>['intro','opening'].includes(String(x.type).toLowerCase()));
     if(intro&&intro.start>=0&&intro.end<args.duration)return {opening:{start:intro.start,end:intro.end,episodeLength:args.duration}};
     return null;},onSkip:()=>{save();showControls();},onFocus:()=>{if(document.activeElement===q('[data-opening-skip]'))screen.focus();}});
-  const watchdog=createPlaybackWatchdog(()=>{if(!dead&&!engineSwitching)failure('Nenhuma versão conseguiu iniciar a reprodução. Tente novamente em instantes.');},{idleMs:12000,totalMs:45000});
+  const watchdog=createPlaybackWatchdog(()=>{if(!dead&&!engineSwitching)failure('Nenhuma versão conseguiu iniciar a reprodução. Tente novamente em instantes.');},{idleMs:8000,totalMs:24000});
   const recovery=createPlaybackRecovery({
     onAttempt:({fresh,signal,attempt,timeoutMs})=>load(fresh,signal,attempt,timeoutMs),
     onRetry:({attempt,delay})=>{note('Tentando automaticamente',`Buscando um novo vídeo. Tentativa ${attempt} de 3 em ${Math.max(1,Math.ceil(delay/1000))} segundo(s)…`);status.textContent='Você não precisa clicar novamente.';},
@@ -204,7 +204,7 @@ export function mountWatchPlayer(host, options) {
     if(keepPosition&&video.currentTime>0)resume=video.currentTime;save();const version=++generation;resetMedia();captionChoice='';started=false;selected=index;
     const source=sources[index];if(!source)return;renderOptions();
     sourceFailed=false;attempted.add(sourceId(source));
-    if(!isPlayerSource(source)){failure('A fonte de vídeo não é compatível com o player.');return;}
+    if(!isAnimeFireSource(source)){failure('A fonte de vídeo não pertence ao AnimeFire.');return;}
     const badge=q('.watch-direct-label');badge.textContent='▶ Player próprio';badge.title='Reprodução direta sem anúncios inseridos pelo AnimeDragon.';
     watchdog.start();
     note('Abrindo episódio','Conectando ao vídeo…');status.textContent='';q('[data-play]').disabled=false;
@@ -219,7 +219,7 @@ export function mountWatchPlayer(host, options) {
           await o.loadHls();if(dead||version!==generation)return;
           if(!window.Hls?.isSupported()){if(!await attachShaka(source,version))return;}
           else {
-            hls=new window.Hls({maxBufferLength:12,maxMaxBufferLength:24,maxBufferSize:30*1000*1000,backBufferLength:12,startLevel:0,capLevelToPlayerSize:true,lowLatencyMode:false,manifestLoadingTimeOut:10000,manifestLoadingMaxRetry:3,manifestLoadingRetryDelay:800,levelLoadingTimeOut:10000,levelLoadingMaxRetry:3,levelLoadingRetryDelay:800,fragLoadingTimeOut:12000,fragLoadingMaxRetry:4,fragLoadingRetryDelay:1000});
+            hls=new window.Hls({maxBufferLength:20,maxMaxBufferLength:40,backBufferLength:30,startLevel:0,manifestLoadingTimeOut:4500,manifestLoadingMaxRetry:0,levelLoadingTimeOut:4500,levelLoadingMaxRetry:0,fragLoadingTimeOut:6000,fragLoadingMaxRetry:0});
             hls.on(window.Hls.Events.ERROR,(_,data)=>{if(dead||version!==generation||engineSwitching||!data.fatal)return;if(data.type==='networkError')failure('A conexão falhou. Tentaremos outra qualidade, se existir.');else void fallbackToShaka(source,version,playbackError(3));});
             syncCaptionVisibility();if(window.Hls.Events.SUBTITLE_TRACKS_UPDATED)hls.on(window.Hls.Events.SUBTITLE_TRACKS_UPDATED,()=>{if(!dead&&version===generation)syncCaptionVisibility();});
             let begun=false;

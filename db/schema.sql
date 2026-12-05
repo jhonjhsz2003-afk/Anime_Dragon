@@ -140,13 +140,13 @@ CREATE INDEX IF NOT EXISTS auth_limits_expires_idx ON auth_limits(expires_at);
 
 CREATE TABLE IF NOT EXISTS app_config(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 
-CREATE TABLE IF NOT EXISTS anime_collections(user_id TEXT NOT NULL,anime_id INTEGER NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('favorite','watchlater')),created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,kind));
+CREATE TABLE IF NOT EXISTS anime_collections(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('favorite','watchlater')),created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,kind));
 
-CREATE TABLE IF NOT EXISTS anime_reactions(user_id TEXT NOT NULL,anime_id INTEGER NOT NULL,value INTEGER NOT NULL CHECK(value IN (-1,1)),updated_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id));
+CREATE TABLE IF NOT EXISTS anime_reactions(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,value INTEGER NOT NULL CHECK(value IN (-1,1)),updated_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id));
 
 CREATE INDEX IF NOT EXISTS anime_reactions_by_anime ON anime_reactions(anime_id);
 
-CREATE TABLE IF NOT EXISTS anime_comments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,anime_id INTEGER NOT NULL,season INTEGER,episode INTEGER,parent_id TEXT,body TEXT NOT NULL,spoiler INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS anime_comments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,anime_id TEXT NOT NULL,season INTEGER,episode INTEGER,parent_id TEXT,body TEXT NOT NULL,spoiler INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
 
 CREATE INDEX IF NOT EXISTS anime_comments_order ON anime_comments(anime_id,created_at DESC,id DESC);
 
@@ -158,7 +158,7 @@ CREATE TABLE IF NOT EXISTS comment_reports(user_id TEXT NOT NULL,comment_id TEXT
 
 -- v9: library, community votes, duplicate prevention and episode progress
 
-CREATE TABLE IF NOT EXISTS anime_library(user_id TEXT NOT NULL,anime_id INTEGER NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('favorite','watchlater','watching','completed','paused','dropped')),created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,kind));
+CREATE TABLE IF NOT EXISTS anime_library(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('favorite','watchlater','watching','completed','paused','dropped')),created_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,kind));
 
 CREATE UNIQUE INDEX IF NOT EXISTS library_status_unique ON anime_library(user_id,anime_id) WHERE kind IN ('watching','completed','paused','dropped');
 
@@ -166,9 +166,9 @@ CREATE TABLE IF NOT EXISTS comment_reactions(user_id TEXT NOT NULL,comment_id TE
 
 CREATE INDEX IF NOT EXISTS comment_votes_by_comment ON comment_reactions(comment_id,value);
 
-CREATE TABLE IF NOT EXISTS comment_keys(user_id TEXT NOT NULL,anime_id INTEGER NOT NULL,fingerprint TEXT NOT NULL,comment_id TEXT NOT NULL UNIQUE,PRIMARY KEY(user_id,anime_id,fingerprint));
+CREATE TABLE IF NOT EXISTS comment_keys(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,fingerprint TEXT NOT NULL,comment_id TEXT NOT NULL UNIQUE,PRIMARY KEY(user_id,anime_id,fingerprint));
 
-CREATE TABLE IF NOT EXISTS episode_progress(user_id TEXT NOT NULL,anime_id INTEGER NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,watched INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,season,episode));
+CREATE TABLE IF NOT EXISTS episode_progress(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,watched INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id,season,episode));
 
 
 
@@ -177,11 +177,11 @@ CREATE TABLE IF NOT EXISTS episode_progress(user_id TEXT NOT NULL,anime_id INTEG
 CREATE TABLE IF NOT EXISTS profile_privacy(user_id TEXT PRIMARY KEY,visibility TEXT NOT NULL DEFAULT 'private' CHECK(visibility IN ('private','public')));
 
 CREATE TABLE IF NOT EXISTS leaderboard_optin(user_id TEXT PRIMARY KEY, joined_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS leaderboard_sessions(user_id TEXT PRIMARY KEY,session_key TEXT NOT NULL,anime_id INTEGER NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,started_at INTEGER NOT NULL,last_ping_at INTEGER NOT NULL,active_ms INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS leaderboard_sessions(user_id TEXT PRIMARY KEY,session_key TEXT NOT NULL,anime_id TEXT NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,started_at INTEGER NOT NULL,last_ping_at INTEGER NOT NULL,active_ms INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS leaderboard_daily_activity(user_id TEXT NOT NULL,day TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,day));
 CREATE INDEX IF NOT EXISTS ranking_recent_days ON leaderboard_daily_activity(day);
 
-CREATE TABLE IF NOT EXISTS playback_activity(user_id TEXT NOT NULL,anime_id INTEGER NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id));
+CREATE TABLE IF NOT EXISTS playback_activity(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id));
 
 
 
@@ -198,5 +198,3 @@ CREATE TABLE IF NOT EXISTS user_appearance_v28(user_id TEXT PRIMARY KEY,name_col
 
 -- Decorações do perfil v29, mantidas separadas das tabelas legadas
 CREATE TABLE IF NOT EXISTS profile_stickers_v29(user_id TEXT PRIMARY KEY,stickers TEXT NOT NULL DEFAULT '[]');
-
-CREATE TABLE IF NOT EXISTS anime_watched (user_id TEXT NOT NULL, anime_id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(user_id, anime_id));

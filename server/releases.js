@@ -39,7 +39,7 @@ export function releaseEvents(item,{normalize=x=>x,today=releaseToday()}={}){
 
 export function sortReleaseEvents(items){
  const unique=new Map();for(const item of items)if(item?.key&&!unique.has(item.key))unique.set(item.key,item);
- return [...unique.values()].sort((a,b)=>a.air_date.localeCompare(b.air_date)||priority[a.kind]-priority[b.kind]||String(a.anime.title||a.anime.name||'').localeCompare(String(b.anime.title||b.anime.name||''),'pt-BR')||Number(a.anime.id)-Number(b.anime.id));
+ return [...unique.values()].sort((a,b)=>a.air_date.localeCompare(b.air_date)||priority[a.kind]-priority[b.kind]||String(a.anime.title||a.anime.name||'').localeCompare(String(b.anime.title||b.anime.name||''),'pt-BR')||String(a.anime.id).localeCompare(String(b.anime.id)));
 }
 
 // Dependencies reuse the existing anime validation, TMDB credentials, cache,

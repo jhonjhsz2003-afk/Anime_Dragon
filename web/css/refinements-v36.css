@@ -15,22 +15,3 @@
 .anime-trailer-player{width:100%;aspect-ratio:16/9;background:#000;}
 .anime-trailer-player iframe{display:block;width:100%;height:100%;border:0;}
 @media(max-width:600px){.detail-modal .detail-copy .detail-primary-actions>.detail-trailer-button{min-height:52px;padding:10px 12px;font-size:12px}.anime-trailer-dialog{width:100vw;max-width:100vw;border-radius:12px}.anime-trailer-heading{padding:12px}.anime-trailer-player{aspect-ratio:16/9}.home-view .rotating-hero .hero-switcher{gap:8px}.home-view .rotating-hero .hero-dots{gap:5px}.home-view .rotating-hero .hero-dots button{width:4px;height:4px;min-width:4px}.home-view .rotating-hero .hero-dots button.active{width:14px;}}
-
-/* Destaque inicial automático e limpo: controles manuais removidos da interface. */
-.home-view .rotating-hero .hero-switcher { display: none !important; }
-.home-view .rotating-hero .hero-video-stage { display: none !important; }
-
-/* Player: foco no vídeo, com ações secundárias discretas e menos ruído visual. */
-.watch-modal .watch-heading { padding: 17px clamp(18px, 2.5vw, 42px) 38px; }
-.watch-modal .watch-heading p { display: none; }
-.watch-modal .watch-session-bar { padding: 12px clamp(18px, 2.5vw, 42px); }
-.watch-modal .watch-direct-label { display: none !important; }
-.watch-modal .watch-track-pills { gap: 7px; }
-.watch-modal .watch-pill { min-height: 32px; padding: 7px 12px; font-size: 11px; }
-.watch-modal .watch-navigation { padding-block: 10px 14px; }
-.watch-modal .watch-navigation > span { display: none; }
-@media (max-width: 700px) {
- .watch-modal .watch-session-bar { align-items: center; gap: 8px; padding: 10px 14px; }
- .watch-modal .watch-pill { min-height: 30px; padding: 6px 9px; }
- .watch-modal .watch-comments-button { min-height: 34px; padding: 7px 11px; }
-}

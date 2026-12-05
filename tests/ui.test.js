@@ -58,7 +58,7 @@ function setup({saved=false,sessionUser=null,fetchOverride,preferences,initialHa
  return {context,document,calls,player,history:testHistory,location,run:s=>vm.runInContext(s,context)};
 }
 const settle=async()=>{for(let i=0;i<10;i++)await new Promise(resolve=>setImmediate(resolve));};
-test('home falls back to trending anime when featured is empty and keeps the catalog visible',async()=>{const t=setup();t.run('state.home.featured=[]');await t.run('render()');assert.equal(t.document.querySelector('.hero h1').textContent,'Anime & teste');assert.ok(t.document.querySelector('#popular'));assert.equal(t.document.querySelector('.home-catalog-wait'),null);assert.equal(t.document.querySelectorAll('[data-hero-step]').length,0);});
+test('home binds overlay arrows and switches the featured anime',async()=>{const t=setup();await t.run('render()');assert.equal(t.document.querySelectorAll('.catalog-rail .rail-arrow').length,6);assert.equal(t.document.querySelector('.hero h1').textContent,'Anime & teste');t.document.querySelector('[data-hero-step="1"]').onclick();assert.equal(t.document.querySelector('.hero h1').textContent,'Segundo anime');});
 test('registration uses a compact blue flame dialog and submits a real API request',async()=>{
  const t=setup();await t.run("location.hash='#cadastro';render()");
  assert.ok(t.document.querySelector('.account-dialog[open] .blue-fire'));assert.equal(t.document.querySelector('.auth-shell'),null);assert.ok(t.document.querySelector('.site-header'));assert.equal(t.run('location.hash'),'#home');

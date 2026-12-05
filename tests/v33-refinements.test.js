@@ -1,26 +1,26 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {isPlayerSource} from '../web/js/sources.js';
+import {directEpisodeEmbed,isStreamBetterEmbed} from '../web/js/sources.js';
 import {validateIdentity} from '../server/profile-identity.js';
 import {localStickerPaths} from '../server/local-media-index.js';
 import worker from '../worker.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('v33: player valida a fonte direta do fonte de catálogo e rejeita hosts externos',()=>{
- const direct={kind:'direct',url:'https://akumast.net/i/token/h.jpg',type:'application/vnd.apple.mpegurl',providerId:'primary'};
- assert.equal(isPlayerSource(direct),true);
- assert.equal(isPlayerSource({...direct,url:'https://stream.example/video.m3u8'}),false);
- assert.equal(isPlayerSource({...direct,kind:'embed'}),false);
- assert.match(read('web/js/app.js'),/createSourceLoader\(api\)/);
- assert.doesNotMatch(read('web/js/player.js'),/frame\\.setAttribute/);
+test('v33: episodio direto validado localmente e sem selecao inventada de players',()=>{
+ const direct=directEpisodeEmbed(30984,1,3);
+ assert.equal(direct.url,'https://streambetter.lat/serie/30984/1/3');
+ assert.equal(isStreamBetterEmbed(direct),true);
+ for(const item of [[-1,1,1],[0,1,1],[12,1,-1],[12,1001,1],[12,1,10001],['12?x=1',1,1],[12,'1/2',1]])assert.equal(directEpisodeEmbed(...item),null);
+ assert.match(read('web/js/app.js'),/onUpdate\?\.\(\{ok:true,available:true,streams:\[first\],complete:false/);
+ assert.match(read('web/js/player.js'),/frame\.setAttribute\('allow','fullscreen; autoplay; encrypted-media; picture-in-picture'\)/);
 });
 
 test('v33: seis stickers com coordenadas validas e nome verdadeiro em vez de titulo',()=>{
  const js=read('web/js/app.js'),css=read('web/css/refinements-v33.css');
  assert.match(js,/const positions=\[\[18,28\],\[50,28\],\[82,28\],\[18,72\],\[50,72\],\[82,72\]\]/);
- assert.doesNotMatch(js,/Seu tÃ­tulo pessoal/);
+ assert.doesNotMatch(js,/Seu título pessoal/);
  assert.match(js,/<h2 class="profile-display-name">\$\{styledName\(state\.user\.name,state\.user\.nameColor\)\}/);
  assert.match(css,/\.home-view \.cards:not\(\.continue-cards\)/);
  assert.match(css,/\.home-view \.hero, \.home-view \.rotating-hero/);

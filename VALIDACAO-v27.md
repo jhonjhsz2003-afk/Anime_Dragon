@@ -1,6 +1,7 @@
-﻿# ValidaÃ§Ã£o AnimeDragon v27
+# Validação AnimeDragon v27
 
 - `npm run check`: sintaxe do worker, servidor e JavaScript da interface.
-- `npm test`: suÃ­te geral. Algumas suÃ­tes de interface exigem `linkedom` (`npm ci`); sem dependÃªncia instalada, os testes correspondentes nÃ£o podem executar.
-- PublicaÃ§Ã£o no Cloudflare, CORS no CDN e reproduÃ§Ã£o real de cada tÃ­tulo sÃ³ podem ser confirmados apÃ³s o deploy e teste no navegador.
-- **NÃ£o promete funcionamento para todos os animes**; casos sem correspondÃªncia ou fonte permitida tÃªm fallback com diagnÃ³stico.
+- `node --test tests/animefire-v26.test.js tests/animefire-v27.test.js tests/sources.test.js tests/streambetter.test.js tests/opening-skip.test.js`: testes específicos de integração, busca paginada, títulos traduzidos e episódios.
+- `npm test`: suíte geral. Algumas suítes de interface exigem `linkedom` (`npm ci`); sem dependência instalada, os testes correspondentes não podem executar.
+- Publicação no Cloudflare, CORS no CDN e reprodução real de cada título só podem ser confirmados após o deploy e teste no navegador.
+- **Não promete funcionamento para todos os animes**; casos sem correspondência ou fonte permitida têm fallback com diagnóstico.

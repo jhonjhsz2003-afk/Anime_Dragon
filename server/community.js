@@ -37,19 +37,6 @@ export async function community(request, env, validateAnime) {
 
  const u=new URL(request.url), user=await getUser(request,env);
 
- if(u.pathname==='/api/community/watched' && request.method==='GET'){
-   const ids=[...new Set((u.searchParams.get('ids')||'').split(',').map(x=>x.trim()).filter(x=>/^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(0,60);
-   if(!ids.length)return json({ok:true,items:[]});
-   const placeholders=ids.map(()=>'?').join(',');
-   const [counts,mine]=await Promise.all([
-     env.DB.prepare('SELECT anime_id,COUNT(*) total FROM anime_watched WHERE anime_id IN ('+placeholders+') GROUP BY anime_id').bind(...ids).all(),
-     user?env.DB.prepare('SELECT anime_id FROM anime_watched WHERE user_id=? AND anime_id IN ('+placeholders+')').bind(user.id,...ids).all():{results:[]}
-   ]);
-   const totals=new Map((counts.results||[]).map(x=>[String(x.anime_id),Number(x.total)||0]));
-   const marked=new Set((mine.results||[]).map(x=>String(x.anime_id)));
-   return json({ok:true,items:ids.map(id=>({id,count:totals.get(id)||0,watched:marked.has(id)}))});
- }
-
  const profileMatch=u.pathname.match(/^\/api\/community\/profile\/([a-zA-Z0-9-]{1,80})$/);
 
  if(profileMatch){
@@ -107,7 +94,7 @@ export async function community(request, env, validateAnime) {
      const now=Date.now();
      const prev=await env.DB.prepare('SELECT session_key,anime_id,season,episode,last_ping_at FROM leaderboard_sessions WHERE user_id=?').bind(user.id).first();
      // Repetir a abertura do mesmo episódio não reinicia nem multiplica pontos.
-     if(prev&&String(prev.anime_id)===animeId&&Number(prev.season)===season&&Number(prev.episode)===episode&&now-Number(prev.last_ping_at)<120000)
+ if(prev&&String(prev.anime_id)===animeId&&Number(prev.season)===season&&Number(prev.episode)===episode&&now-Number(prev.last_ping_at)<120000)
        return json({ok:true,participating:true,token:prev.session_key});
      const token=crypto.randomUUID();
      await env.DB.prepare(`INSERT INTO leaderboard_sessions(user_id,session_key,anime_id,season,episode,started_at,last_ping_at,active_ms)
@@ -181,10 +168,7 @@ export async function community(request, env, validateAnime) {
 
  if(!match)throw fail(404,'Página não encontrada.');
 
- // IDs da origem do catálogo são opacos: podem conter letras, números, _ ou -.
- // Não converter para Number evita que comentários e coleções retornem 404
- // ou sejam associados a um ID diferente do anime exibido.
- const animeId=match[1];
+ const animeId=String(match[1]);if(!/^[A-Za-z0-9_-]{1,80}$/.test(animeId))throw fail(400,'Anime inválido.');
 
  if(request.method==='GET') {
 
@@ -257,11 +241,7 @@ export async function community(request, env, validateAnime) {
 
  const now=new Date().toISOString();
 
- if(d.action==='watched') {
-   if(typeof d.enabled!=='boolean')throw fail(400,'Estado involido.');
-   if(d.enabled)await env.DB.prepare('INSERT OR IGNORE INTO anime_watched(user_id,anime_id,created_at) VALUES(?,?,?)').bind(user.id,animeId,now).run();
-   else await env.DB.prepare('DELETE FROM anime_watched WHERE user_id=? AND anime_id=?').bind(user.id,animeId).run();
- } else if(d.action==='reaction') {
+ if(d.action==='reaction') {
 
    if(![-1,0,1].includes(d.value))throw fail(400,'Reação inválida.');
 

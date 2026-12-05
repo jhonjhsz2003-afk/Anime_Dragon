@@ -1,76 +1,51 @@
-# AnimeDragon + AnimeFire (Cloudflare Workers)
+# Integração AnimeDragon ↔ AnimeFire
 
-O AnimeDragon consulta a API AnimeFire pelo próprio Worker Cloudflare. O navegador do visitante chama apenas rotas do mesmo domínio (`/api/...`); não precisa acessar `api.animefire.one` diretamente, configurar CORS no browser, nem manter o Node.js do seu PC ligado.
+## Origem do conteúdo
 
-## Fluxo
+O Worker do AnimeDragon consulta somente `https://api.animefire.one` para catálogo, detalhes, temporadas, episódios e fontes de reprodução. A API é consultada por GET no módulo `server/anfire.js`.
 
-1. O navegador chama `/api/catalog/...` no domínio do AnimeDragon.
-2. `worker.js` encaminha a consulta ao módulo `server/anfire.js`.
-3. `server/anfire.js` consulta `https://api.animefire.one`.
-4. O Worker normaliza os dados e devolve catálogo, detalhes, episódios ou fontes ao site.
-5. O player valida as fontes retornadas e aceita apenas HTTPS em `akumast.net/i/`.
+A integração DragonGIF permanece separada e continua disponível para GIFs, stickers e avatares. Não enviar dados do AnimeDragon para AnimeFire.
 
-## Rotas usadas pelo site
+## Rotas internas do AnimeDragon
 
-| Método e rota | Retorno |
+Todas as rotas abaixo são do próprio domínio do AnimeDragon:
+
+| Rota | Uso |
 |---|---|
-| `GET /api/health` | Estado e origem do catálogo |
 | `GET /api/catalog/home` | Destaques, tendências, populares e episódios recentes |
-| `GET /api/catalog/search?q=naruto&page=1` | Resultados de pesquisa |
-| `GET /api/catalog/discover?page=1&genre=action&audio=dublado` | Explorar catálogo |
+| `GET /api/catalog/search?q=nome&page=1` | Pesquisa de animes |
+| `GET /api/catalog/discover?page=1&genre=...&audio=...` | Explorar catálogo |
 | `GET /api/catalog/tv/{animeId}` | Detalhes, temporadas e recomendações |
-| `GET /api/catalog/tv/{animeId}/season/{season}` | Episódios da temporada |
-| `GET /api/catalog/tv/{animeId}/recommendations` | Recomendações |
-| `GET /api/catalog/tv/{animeId}/videos` | Trailer, quando informado pela origem |
-| `GET /api/playback?id={animeId}&season=1&episode=1&episodeId={episodeId}&provider=animefire` | Fontes de reprodução |
-| `GET /api/playback/providers` | Provedores disponíveis |
+| `GET /api/catalog/tv/{animeId}/season/{season}` | Episódios de uma temporada |
+| `GET /api/catalog/tv/{animeId}/recommendations` | Recomendações do AnimeFire |
+| `GET /api/catalog/tv/{animeId}/videos` | Metadado de trailer fornecido pela API, se existir |
+| `GET /api/playback?id={animeId}&season={n}&episode={n}&episodeId={episodeId}&provider=animefire` | Fontes do episódio selecionado |
+| `GET /api/playback/providers` | Provedores habilitados no player |
 
-**Importante:** `animeId` e `episodeId` são IDs opacos em texto. Não os converta para números. Guarde o `animefire_episode_id` que vem junto de cada episódio e envie esse ID ao `/api/playback`.
+## IDs
 
-## Exemplo no frontend
+- `animeId` é um identificador opaco de texto do AnimeFire. Não converter para número.
+- `episodeId` é o ID opaco do episódio. Preferir enviá-lo ao player para evitar ambiguidades entre temporadas ou episódios especiais.
+- `episode_number` e `season_number` são números de exibição/organização; não substituem o ID do episódio.
+- O D1 do AnimeDragon armazena `anime_id` como texto para comentários, reações, coleções e progresso.
 
-```js
-const search = await fetch('/api/catalog/search?q=' + encodeURIComponent('Naruto'))
-  .then(r => r.json());
+## Dados que continuam exclusivos do AnimeDragon
 
-const animeId = search.results[0].id;
-const detail = await fetch(`/api/catalog/tv/${encodeURIComponent(animeId)}`)
-  .then(r => r.json());
+As rotas `/api/community/*` e `/api/auth/*` usam o D1 do AnimeDragon. Permanecem no segundo site:
 
-const seasonNumber = detail.item.seasons[0].season_number;
-const season = await fetch(`/api/catalog/tv/${encodeURIComponent(animeId)}/season/${seasonNumber}`)
-  .then(r => r.json());
+- contas, sessões e perfis;
+- comentários de animes e episódios, respostas e reações;
+- favoritos, listas e status da biblioteca;
+- histórico, progresso e atividade.
 
-const episode = season.season.episodes[0];
-const playback = await fetch(
-  `/api/playback?id=${encodeURIComponent(animeId)}` +
-  `&season=${seasonNumber}&episode=${episode.episode_number}` +
-  `&episodeId=${encodeURIComponent(episode.animefire_episode_id)}&provider=animefire`
-).then(r => r.json());
+Essas operações não são enviadas ao AnimeFire. O Worker consulta detalhes do AnimeFire apenas para validar a existência do anime quando necessário.
 
-if (playback.available) {
-  // playback.streams contém as fontes validadas pelo Worker.
-}
-```
+## Reprodução e abertura
 
-## Publicar na Cloudflare
+O player aceita apenas streams HTTPS do host aprovado `akumast.net`, no caminho `/i/`, retornados pela resposta do AnimeFire. Fontes offline ou hosts diferentes são ignorados.
 
-Este repositório usa Cloudflare Workers + Static Assets (`wrangler.toml`), com D1 para os recursos de conta/comunidade. Não é necessário hospedar o player Node.js do PC.
+Os capítulos retornados junto ao stream são preservados. O botão de pular abertura usa capítulos do tipo `Intro` ou `Opening`; não consulta AniSkip nem outro serviço externo.
 
-Na pasta que contém `package.json` e `wrangler.toml`:
+## GIFs
 
-```bash
-npm ci
-npm run check
-npm test
-npm run deploy
-```
-
-O deploy exige autenticação da conta Cloudflare no Wrangler e o banco D1 já configurado no `wrangler.toml`. O site e as rotas `/api/...` ficam no mesmo domínio HTTPS.
-
-## Diagnóstico
-
-- `GET /api/health`: deve informar `catalogSource: "AnimeFire"` e `playbackProviders: ["animefire"]`.
-- Se a pesquisa falhar, verifique o status da origem AnimeFire e os logs do Worker.
-- Se o episódio aparecer mas não houver vídeo, confira `available` e `reason` em `/api/playback`. Uma fonte offline, inválida ou fora do host aprovado é descartada intencionalmente.
-- A disponibilidade da API e dos streams AnimeFire depende do serviço de origem; nenhum proxy pode garantir 100% de disponibilidade externa.
+DragonGIF continua como integração independente. A política de segurança permite a API AnimeFire, o host de streams AnimeFire e a URL pública configurada do DragonGIF. Não há integração ativa com TMDB, AniList, AniSkip ou StreamBetter para catálogo/episódios/reprodução.

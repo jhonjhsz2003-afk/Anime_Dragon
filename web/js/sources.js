@@ -1,10 +1,10 @@
 
-const PROVIDERS=[{id:'primary',name:'Player',role:'stream'}];
-export function isPlayerSource(source){
- try{const u=new URL(source?.url||'');return source?.kind==='direct'&&source?.providerId==='primary'&&source?.type==='application/vnd.apple.mpegurl'&&u.protocol==='https:'&&u.hostname==='akumast.net'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&u.pathname.startsWith('/i/')}catch{return false;}
+const PROVIDERS=[{id:'animefire',name:'AnimeFire',role:'stream'}];
+export function isAnimeFireSource(source){
+ try{const u=new URL(source?.url||'');return source?.kind==='direct'&&source?.providerId==='animefire'&&source?.type==='application/vnd.apple.mpegurl'&&u.protocol==='https:'&&u.hostname==='akumast.net'&&!u.username&&!u.password&&!u.port&&!u.hash&&u.pathname.startsWith('/i/')}catch{return false;}
 }
 
-export function sourceKey(source){return isPlayerSource(source)?source.url:'';}
+export function sourceKey(source){return isAnimeFireSource(source)?source.url:'';}
 function resultTtl(data){return data?.available?60000:5000;}
 export function createSourceLoader(request,now=Date.now,{schedule=setTimeout,cancel=clearTimeout}={}){
   const cache=new Map(),pending=new Map();
@@ -36,10 +36,10 @@ export function createSourceLoader(request,now=Date.now,{schedule=setTimeout,can
     const current=signal?AbortSignal.any([signal,deadline.signal]):deadline.signal;
     try{
       if(current.aborted)throw current.reason;
-      const result=await source(`/api/playback?id=${encodeURIComponent(id)}&season=${encodeURIComponent(season)}&episode=${encodeURIComponent(episode)}&episodeId=${encodeURIComponent(episodeId)}&provider=primary`,fresh,current);
+      const result=await source(`/api/playback?id=${encodeURIComponent(id)}&season=${encodeURIComponent(season)}&episode=${encodeURIComponent(episode)}&episodeId=${encodeURIComponent(episodeId)}&provider=animefire`,fresh,current);
       const candidates=result.streams||[];
       const unique=new Map();
-      for(const item of candidates){if(!isPlayerSource(item))continue;const key=sourceKey(item);if(key&&!unique.has(key))unique.set(key,{...item,key});}
+      for(const item of candidates){if(!isAnimeFireSource(item))continue;const key=sourceKey(item);if(key&&!unique.has(key))unique.set(key,{...item,key});}
       const streams=[...unique.values()];
       const response={ok:true,available:!!streams.length,streams,externalStreams:[],complete:true,pending:[],
         providers:(result.providers||PROVIDERS).map(p=>({id:p.id,name:p.name,complete:true,available:streams.some(s=>s.providerId===p.id),reason:p.reason||''})),
