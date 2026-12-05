@@ -40,7 +40,10 @@ test('home filters by one cached AniList index and rejects Chinese animation and
       ]
     } });
     if (url.hostname === 'graphql.anilist.co') {
-      assert.match(JSON.parse(options.body).query, /popular1: Page/);
+      const query = JSON.parse(options.body).query;
+      assert.match(query, /popular1: Page/);
+      assert.equal(query.split('media(type:ANIME,countryOfOrigin:"JP"').length - 1, 4);
+      assert.equal(query.split('{ id countryOfOrigin format status startDate').length - 1, 4);
       return indexResponse();
     }
     throw new Error('Unexpected upstream ' + url.href);
