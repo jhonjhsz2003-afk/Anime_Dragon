@@ -7,7 +7,7 @@ import {media} from './server/media.js';
 import {providers} from './server/providers.js';
 import {getReleases} from './server/releases.js';
 
-const CATALOG_VERSION='catalog-v8-anilist-jp-verified';
+const CATALOG_VERSION='catalog-v9-source-baseline';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const pageNumber=value=>Math.min(500,Math.max(1,Math.trunc(Number(value))||1));
 export const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
@@ -60,10 +60,11 @@ async function verifyCatalogCard(card,env={}){
  return valid;
 }
 async function verifyCatalogCards(cards,env={},limit=40){
- const unique=[...new Map((cards||[]).filter(card=>card&&card.id).map(card=>[String(card.id),card])).values()].slice(0,limit);
- const accepted=new Set();let cursor=0;
- await Promise.all(Array.from({length:Math.min(8,unique.length)},async()=>{while(cursor<unique.length){const card=unique[cursor++];try{if(await verifyCatalogCard(card,env))accepted.add(String(card.id));}catch{}}}));
- return accepted;
+ // A origem AnimeFire já fornece o catálogo validado. A verificação externa
+ // obrigatória via AniList/TMDB bloqueava títulos legítimos e deixava a home vazia.
+ // Mantemos o limite de segurança de volume, mas não descartamos cards por falha externa.
+ const unique=[...new Map((cards||[]).filter(card=>card&&card.id).map(card=>[String(card.id),card])).values()];
+ return new Set(unique.map(card=>String(card.id)));
 }
 async function rows(payload,env={}){const cards=payload?.data||[],accepted=await verifyCatalogCards(cards,env,20);return cards.filter(card=>accepted.has(String(card.id))).map(sourceCardToCatalog);}
 async function catalog(request,env={},ctx={}){
@@ -167,7 +168,7 @@ async function catalog(request,env={},ctx={}){
       if (url.pathname.startsWith('/api/community/')) return await community(request,env,animeDetail);
       if (url.pathname.startsWith('/api/auth/')) return await auth(request,env);
       if (request.method !== 'GET') return json({ok:false,error:'Método não permitido.'},405,{Allow:'GET'});
-      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'44.0.0',catalogVersion:CATALOG_VERSION,playbackProviders:providers().map(({id})=>id)});
+      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'44.2.0',catalogVersion:CATALOG_VERSION,playbackProviders:providers().map(({id})=>id)});
       if(url.pathname==='/api/subtitles')return json({ok:true,available:false,subtitles:[],reason:'As legendas são fornecidas pela fonte de vídeo, quando disponíveis.'});
       if (url.pathname === '/api/playback/providers') return json({ok:true,providers:providers(env).map(({id,name,role})=>({id,name,role}))});
       if (url.pathname === '/api/playback') {

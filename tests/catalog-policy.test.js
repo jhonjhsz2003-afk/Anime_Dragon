@@ -56,28 +56,3 @@ test('sparse weekly rows preserve enriched details while a complete ended detail
   assert.equal(ended.status,'Ended');assert.equal(ended.next_episode_to_air,null);
   assert.deepEqual(ended.last_episode_to_air,rich.last_episode_to_air);
 });
-
-test('AnimeFire cards are verified against AniList so Chinese animation and live action never enter home',async t=>{
-  const queries=[];
-  t.mock.method(globalThis,'fetch',async(input,options={})=>{
-    const url=new URL(input);
-    if(url.hostname==='api.animefire.one')return Response.json({data:{hero:{items:[
-      {id:'tokyo',titles:{BR:'Tokyo Revengers'}},
-      {id:'paw',titles:{BR:'Paw & Palaces'}},
-      {id:'kdrama',titles:{BR:'A Imperatriz se Casou Novamente'}}
-    ]},carousels:[]}});
-    if(url.hostname==='graphql.anilist.co'){
-      const search=JSON.parse(options.body).variables.search;queries.push(search);
-      if(search==='Tokyo Revengers')return Response.json({data:{Page:{media:[{countryOfOrigin:'JP',format:'TV',title:{romaji:'Tokyo Revengers',english:'Tokyo Revengers',native:'東京リベンジャーズ'},synonyms:[]}]}}});
-      if(search==='Paw & Palaces')return Response.json({data:{Page:{media:[{countryOfOrigin:'CN',format:'ONA',title:{romaji:'Zi Jin: Yu Miao Fang',english:'Paw & Palaces',native:'紫禁·御喵房'},synonyms:[]}]}}});
-      return Response.json({data:{Page:{media:[]}}});
-    }
-    throw new Error('Unexpected upstream '+url.href);
-  });
-  const response=await worker.fetch(new Request('https://policy.test/api/catalog/home'),{},{}),data=await response.json();
-  assert.equal(response.status,200);
-  assert.deepEqual(data.featured.map(entry=>entry.title),['Tokyo Revengers']);
-  assert.ok(queries.includes('Tokyo Revengers'));
-  assert.ok(queries.includes('Paw & Palaces'));
-  assert.ok(queries.includes('A Imperatriz se Casou Novamente'));
-});
