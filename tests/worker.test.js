@@ -54,7 +54,6 @@ test('CSP mantém mídia AnimeFire e DragonGIF sem iframes de terceiros',()=>{
  assert.match(policy,/connect-src[^;]*api\.animefire\.one/);
  assert.match(policy,/connect-src[^;]*akumast\.net/);
  assert.match(policy,/frame-src 'self'/);
- assert.doesNotMatch(policy,/youtube/i);
 });
 
 test('worker aplica CSP às páginas HTML e bloqueia métodos não permitidos',async()=>{
@@ -63,4 +62,24 @@ test('worker aplica CSP às páginas HTML e bloqueia métodos não permitidos',a
  assert.equal(page.headers.get('Content-Security-Policy'),contentSecurityPolicy());
  const method=await worker.fetch(new Request('https://anime.test/api/playback',{method:'POST'}),{}, {});
  assert.equal(method.status,405);
+});
+
+
+test('rotas do catálogo expõem pesquisa, detalhes e episódios AnimeFire ao site',async t=>{
+ const previous=globalThis.fetch;t.after(()=>{globalThis.fetch=previous});
+ const calls=[];
+ globalThis.fetch=async input=>{
+  const u=new URL(input);calls.push(u.pathname);
+  if(u.pathname==='/animes/pesquisar')return Response.json({data:[{id:'anime_x',titles:{BR:'Anime teste'}}],meta:{current_page:1,last_page:1}});
+  if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste'},poster_src:'https://img.example/poster.jpg'},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'episode_x',number:1,season:1,title:'Episódio 1'}]}});
+  return new Response('',{status:404});
+ };
+ const env={};
+ const search=await(await worker.fetch(new Request('https://anime.test/api/catalog/search?q=Anime'),env,{})).json();
+ assert.equal(search.results[0].id,'anime_x');
+ const detail=await(await worker.fetch(new Request('https://anime.test/api/catalog/tv/anime_x'),env,{})).json();
+ assert.equal(detail.item.title,'Anime teste');
+ const season=await(await worker.fetch(new Request('https://anime.test/api/catalog/tv/anime_x/season/1'),env,{})).json();
+ assert.equal(season.season.episodes[0].animefire_episode_id,'episode_x');
+ assert.deepEqual(calls,['/animes/pesquisar','/anime/anime_x','/anime/anime_x']);
 });

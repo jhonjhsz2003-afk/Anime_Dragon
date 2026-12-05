@@ -1,4 +1,8 @@
-﻿> **VersÃ£o 31.3:** IntegraÃ§Ã£o DragonGIF diretamente via navegador, documentaÃ§Ã£o em [LEIA-PRIMEIRO-v31.3.md](LEIA-PRIMEIRO-v31.3.md).
+# Integração AnimeFire
+
+A integração de catálogo, detalhes, episódios e reprodução está documentada em [ANIMEFIRE-INTEGRATION.md](ANIMEFIRE-INTEGRATION.md). O site usa rotas same-origin do Cloudflare Worker; não depende do Node.js local para ficar online.
+
+> **VersÃ£o 31.3:** IntegraÃ§Ã£o DragonGIF diretamente via navegador, documentaÃ§Ã£o em [LEIA-PRIMEIRO-v31.3.md](LEIA-PRIMEIRO-v31.3.md).
 
 # AnimeDragon v30 â€” Biblioteca local de GIFs e Stickers
 
