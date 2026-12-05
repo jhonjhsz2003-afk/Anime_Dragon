@@ -38,7 +38,7 @@ icons.spark='<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[n]||icons.anime}</svg>`;
 const fallback='/assets/poster-placeholder.svg';
 const validAnimeId=id=>/^[A-Za-z0-9_-]{1,80}$/.test(String(id||''));
-const img=(path,size='w342')=>/^\/assets\/demo\/[a-z0-9-]+\.svg$/.test(path||'')?path:/^https:\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)\/[\w./-]+$/.test(path||'')?path:/^\/[\w.\/-]+$/.test(path||'')?`https://image.tmdb.org/t/p/${size}${path}`:fallback;
+const img=(path,size='w342')=>/^\/assets\/demo\/[a-z0-9-]+\.svg$/.test(path||'')?path:/^https:\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)\/[\w./-]+$/.test(path||'')?path:/^https:\/\/(?:[a-z0-9-]+\.)?akumast\.net\/[\w./-]+$/i.test(path||'')?path:/^\/[\w.\/-]+$/.test(path||'')?`https://image.tmdb.org/t/p/${size}${path}`:fallback;
 const year=p=>p.first_air_date?.slice(0,4)||'—';
 const rating=p=>Number(p.vote_average||0)>0?Number(p.vote_average).toFixed(1):'—';
 const state={authStatus:'loading',user:null,avatar:defaultAvatar,home:null,items:new Map(),list:[],history:[],prefs:store.get('ad_preferences',{motion:true,economy:false,autoCaptions:false}),details:null,episodes:[],season:1};

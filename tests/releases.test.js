@@ -68,7 +68,7 @@ test('the public Worker can use the server-side TMDB credential for future anime
  const calls=[];
  t.mock.method(globalThis,'fetch',async(input,options={})=>{
   const address=new URL(input);calls.push({path:address.pathname,auth:options.headers?.Authorization||''});
-  if(address.pathname==='/3/discover/tv')return Response.json({results:[{id:42,name:'Estreia TMDB',first_air_date:'2099-02-03',poster_path:'/poster.jpg'}],total_pages:2});
+  if(address.pathname==='/3/discover/tv'){assert.equal(address.searchParams.get('with_original_language'),'ja');assert.equal(address.searchParams.get('with_origin_country'),'JP');assert.equal(address.searchParams.get('with_genres'),'16');return Response.json({results:[{id:42,name:'Estreia TMDB',first_air_date:'2099-02-03',poster_path:'/poster.jpg',original_language:'ja',origin_country:['JP'],genre_ids:[16]},{id:43,name:'Série coreana',first_air_date:'2099-02-03',original_language:'ko',origin_country:['KR'],genre_ids:[16]},{id:44,name:'Série japonesa comum',first_air_date:'2099-02-03',original_language:'ja',origin_country:['JP'],genre_ids:[18]}],total_pages:2});}
   assert.fail('summary mode must not fetch details');
  });
  const response=await worker.fetch(new Request('https://catalog.test/api/catalog/releases?page=1&summary=1'),{TMDB_READ_ACCESS_TOKEN:'test-token'},{});

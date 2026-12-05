@@ -50,11 +50,12 @@ async function catalog(request,env={},ctx={}){
     if(!response.ok)throw Object.assign(new Error('TMDB indisponível ('+response.status+').'),{status:502});
     return response.json();
    };
+   const isJapaneseAnime=item=>item?.original_language==='ja'&&Array.isArray(item?.origin_country)&&item.origin_country.includes('JP')&&Array.isArray(item?.genre_ids)&&item.genre_ids.includes(16);
    const discover=async params=>{
-    const result=await tmdb('/discover/tv',{...params,with_origin_country:'JP',with_genres:'16',include_adult:'false'});
-    return {results:Array.isArray(result.results)?result.results:[],totalPages:Number(result.total_pages)||0};
+    const result=await tmdb('/discover/tv',{...params,with_origin_country:'JP',with_original_language:'ja',with_genres:'16',include_adult:'false'});
+    return {results:(Array.isArray(result.results)?result.results:[]).filter(isJapaneseAnime),totalPages:Number(result.total_pages)||0};
    };
-   const detail=async id=>tmdb('/tv/'+encodeURIComponent(id));
+   const detail=async id=>{const item=await tmdb('/tv/'+encodeURIComponent(id));return item?.original_language==='ja'&&item?.origin_country?.includes('JP')&&item?.genres?.some(genre=>Number(genre.id)===16)?item:null;};
    const normalize=item=>({id:'tmdb-'+item.id,provider_id:'tmdb',media_type:'tv',title:item.name||item.original_name||'Anime',original_title:item.original_name||'',overview:item.overview||'',first_air_date:item.first_air_date||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,vote_average:Number(item.vote_average)||0,seasons:(item.seasons||[]).map(s=>({season_number:Number(s.season_number),episode_count:Number(s.episode_count)||0,air_date:s.air_date||null,name:s.name||''})),next_episode_to_air:item.next_episode_to_air||null,last_episode_to_air:item.last_episode_to_air||null});
    return getReleases({discover,detail,normalize,page:pageNumber(url.searchParams.get('page')),now:new Date(),waitUntil:task=>ctx?.waitUntil?.(task),budgetMs:7000,summary:url.searchParams.get('summary')==='1'});
   }
