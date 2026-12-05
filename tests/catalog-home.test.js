@@ -37,3 +37,23 @@ test('home makes one AnimeFire request and excludes TMDB results without Japanes
   assert.equal(origin, new URL(referer).origin);
   assert.equal(referer.endsWith('/'), true);
 });
+
+
+test('home keeps sparse AnimeFire anime cards when optional TMDB credentials are absent', async t => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({data:{
+    hero:{items:[
+      {id:'anime_sparse',titles:{BR:'Tokyo Revengers'},poster_src:'https://images.example/tokyo.jpg'},
+      {id:'korean_drama',titles:{BR:'Drama coreano'},original_language:'ko',origin_country:['KR'],type:'drama'}
+    ]},
+    carousels:[{key:'top-airing',items:[]},{key:'top-10',items:[]},{key:'most-liked',items:[]},{key:'new-animes',items:[]},{key:'new-episodes',items:[]}]
+  }});
+  t.after(() => { globalThis.fetch = original; });
+
+  const response = await worker.fetch(new Request('https://site.test/api/catalog/home'), {}, {});
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.featured.length, 1);
+  assert.equal(data.featured[0].title, 'Tokyo Revengers');
+  assert.equal(data.featured.some(item => item.title === 'Drama coreano'), false);
+});

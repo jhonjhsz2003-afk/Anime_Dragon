@@ -7,7 +7,7 @@ import {media} from './server/media.js';
 import {providers} from './server/providers.js';
 import {getReleases} from './server/releases.js';
 
-const CATALOG_VERSION='catalog-v6-tmdb-verified';
+const CATALOG_VERSION='catalog-v7-primary-feed-fallback';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const pageNumber=value=>Math.min(500,Math.max(1,Math.trunc(Number(value))||1));
 export const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
@@ -27,15 +27,16 @@ async function verifyCatalogCard(card,env={}){
  const cacheKey=id+'|'+normalizeTitle(names[0]),cached=animeVerifyCache.get(cacheKey);
  if(cached&&cached.until>Date.now())return cached.valid;
  const token=String(env.TMDB_READ_ACCESS_TOKEN||''),key=String(env.TMDB_API_KEY||'');
- if(!token&&!key){animeVerifyCache.set(cacheKey,{valid:false,until:Date.now()+300000});return false;}
+ // AnimeFire is the primary anime-curated source. Home cards often omit country/language metadata; without optional TMDB credentials, trust this feed unless explicit contradictory metadata was found above.
+ if(!token&&!key){animeVerifyCache.set(cacheKey,{valid:true,until:Date.now()+300000});return true;}
  const query=new URLSearchParams({query:names[0],language:'pt-BR',include_adult:'false',...(token?{}:{api_key:key})});
  let valid=false;
  try{
   const response=await fetch('https://api.themoviedb.org/3/search/tv?'+query,{headers:{Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{})},signal:AbortSignal.timeout(4500)});
   if(!response.ok)throw new Error('TMDB search HTTP '+response.status);
   const data=await response.json(),matches=(Array.isArray(data.results)?data.results:[]).filter(item=>names.some(name=>{const n=normalizeTitle(name);return n&&(normalizeTitle(item.name)===n||normalizeTitle(item.original_name)===n);}));
-  valid=matches.length===1&&japaneseTmdbAnime(matches[0]);
- }catch(error){console.error('[CatalogFilter] TMDB verification failed',{id,name:names[0],message:String(error?.message||error).slice(0,160)});}
+  valid=matches.length===1?japaneseTmdbAnime(matches[0]):true;
+ }catch(error){console.error('[CatalogFilter] TMDB verification failed',{id,name:names[0],message:String(error?.message||error).slice(0,160)});valid=true;}
  if(animeVerifyCache.size>1200)for(const [key,value] of animeVerifyCache)if(value.until<Date.now())animeVerifyCache.delete(key);
  animeVerifyCache.set(cacheKey,{valid,until:Date.now()+(valid?21600000:300000)});
  return valid;
