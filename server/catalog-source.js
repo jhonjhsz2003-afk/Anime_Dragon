@@ -42,18 +42,18 @@ export function isJapaneseAnimeCard(card){
  const countries=card.origin_country||card.production_countries||card.countries||[];
  const countryCodes=(Array.isArray(countries)?countries:[]).map(x=>String(typeof x==='string'?x:x?.iso_3166_1||x?.code||'').toUpperCase());
  const format=String(card.format||card.type||card.media_type||'').toLowerCase();
- if(language&&language!=='ja')return false;
- if(countryCodes.length&&!countryCodes.includes('JP'))return false;
+ const title=String(card?.titles?.JP||card?.title_jp||card?.original_title||'').trim();
+ const genres=Array.isArray(card.genre_ids)?card.genre_ids.map(Number):[];
+ const genreNames=(Array.isArray(card.genres)?card.genres:[]).map(value=>String(typeof value==='string'?value:value?.name||'')).join(' ');
+ if(language!=='ja'||!countryCodes.includes('JP')||!title)return false;
  if(/movie|film|live.?action|drama|korean|dorama/.test(format))return false;
- const jpTitle=String(card?.titles?.JP||card?.title_jp||'').trim();
- if(!jpTitle)return false;
- // A Japanese title is the minimum metadata available from this provider.
+ if(!genres.includes(16)&&!/(animation|animação|anime)/i.test(genreNames))return false;
  return true;
 }
 export const sourceCardToCatalog=card=>{
  const title=card?.titles?.BR||card?.titles?.US||card?.titles?.JP||'Sem título';
  const date=card?.published_at||'';
- return {id:String(card.id),media_type:'tv',provider_id:'primary',original_language:card?.original_language||'ja',origin_country:card?.origin_country||['JP'],title,original_title:card?.titles?.JP||card?.titles?.US||'',overview:card?.synopsis||'',poster_path:card?.poster_src||null,backdrop_path:card?.backdrop_src||null,vote_average:Number(card?.score||0),first_air_date:date,genres:(card?.genres||[]).map(name=>({id:String(name).toLowerCase(),name})),status:card?.status||'',number_of_episodes:Number(card?.episode_count||0),seasons:(card?.seasons||[]).map(s=>({season_number:Number(s.number),episode_count:Number(s.episode_count)||0,air_date:s.premieres_at||null})),next_episode_to_air:card?.next_episode_to_air||null,last_episode_to_air:card?.last_episode_to_air||null,audio:card?.audio||''};
+ return {id:String(card.id),media_type:'tv',provider_id:'primary',original_language:card?.original_language||null,origin_country:card?.origin_country||null,title,original_title:card?.titles?.JP||card?.titles?.US||'',overview:card?.synopsis||'',poster_path:card?.poster_src||null,backdrop_path:card?.backdrop_src||null,vote_average:Number(card?.score||0),first_air_date:date,genres:(card?.genres||[]).map(name=>({id:String(name).toLowerCase(),name})),status:card?.status||'',number_of_episodes:Number(card?.episode_count||0),seasons:(card?.seasons||[]).map(s=>({season_number:Number(s.number),episode_count:Number(s.episode_count)||0,air_date:s.premieres_at||null})),next_episode_to_air:card?.next_episode_to_air||null,last_episode_to_air:card?.last_episode_to_air||null,audio:card?.audio||''};
 };
 function animeFromDetails(payload){
  const d=payload?.data||{},hero=d.hero||{},episodes=Array.isArray(d.episodes)?d.episodes:[],starts=new Map((d.seasons||[]).map(s=>[Number(s.number),Number(s.first_episode_number)||1]));

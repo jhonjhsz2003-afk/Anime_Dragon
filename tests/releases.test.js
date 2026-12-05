@@ -68,7 +68,7 @@ test('the public Worker can use the server-side TMDB credential for future anime
  const calls=[];
  t.mock.method(globalThis,'fetch',async(input,options={})=>{
   const address=new URL(input);calls.push({path:address.pathname,auth:options.headers?.Authorization||''});
-  if(address.pathname==='/3/discover/tv'){assert.equal(address.searchParams.get('with_original_language'),'ja');assert.equal(address.searchParams.get('with_origin_country'),'JP');assert.equal(address.searchParams.get('with_genres'),'16');return Response.json({results:[{id:42,name:'Estreia TMDB',first_air_date:'2099-02-03',poster_path:'/poster.jpg',original_language:'ja',origin_country:['JP'],genre_ids:[16]},{id:43,name:'Série coreana',first_air_date:'2099-02-03',original_language:'ko',origin_country:['KR'],genre_ids:[16]},{id:44,name:'Série japonesa comum',first_air_date:'2099-02-03',original_language:'ja',origin_country:['JP'],genre_ids:[18]}],total_pages:2});}
+  if(address.pathname==='/3/discover/tv'){assert.equal(address.searchParams.get('with_original_language'),'ja');assert.equal(address.searchParams.get('with_origin_country'),'JP');assert.equal(address.searchParams.get('with_genres'),'16');return Response.json({results:[{id:42,name:'Estreia TMDB',first_air_date:'2099-02-03',poster_path:'/poster.jpg',original_language:'ja',origin_country:['JP'],genre_ids:[16],genre_ids:[16]},{id:43,name:'Série coreana',first_air_date:'2099-02-03',original_language:'ko',origin_country:['KR'],genre_ids:[16]},{id:44,name:'Série japonesa comum',first_air_date:'2099-02-03',original_language:'ja',origin_country:['JP'],genre_ids:[18]}],total_pages:2});}
   assert.fail('summary mode must not fetch details');
  });
  const response=await worker.fetch(new Request('https://catalog.test/api/catalog/releases?page=1&summary=1'),{TMDB_READ_ACCESS_TOKEN:'test-token'},{});
@@ -81,7 +81,7 @@ test('the public Worker route returns release data from the current catalog sour
  const calls=[];
  t.mock.method(globalThis,'fetch',async input=>{
   const address=new URL(input);calls.push(address.pathname);
-  if(address.pathname==='/home')return Response.json({data:{hero:{items:[{id:'release_anime',titles:{JP:'Release Anime'}}]}}});
+  if(address.pathname==='/home')return Response.json({data:{hero:{items:[{id:'release_anime',titles:{JP:'Release Anime'},original_language:'ja',origin_country:['JP'],genre_ids:[16]}]}}});
   if(address.pathname==='/anime/release_anime')return Response.json({data:{hero:{id:'release_anime',titles:{BR:'Anime de lançamento',JP:'Anime de lançamento JP',next_air:{date:'2099-01-01'}},next_air:{date:'2099-01-01'}},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'release_episode',season:1,number:12,title:'Episódio 12'}]}});
   return new Response('',{status:404});
  });

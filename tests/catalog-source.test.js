@@ -5,7 +5,9 @@ import {catalogSourcePlayback,catalogSourceDetail,catalogSourceSeason,isJapanese
 const anime={title:'Dragon Ball Super: Beerus',original_title:'Dragon Ball Super'};
 
 test('catalog rejects Korean, live-action and unverified non-Japanese cards',()=>{
- assert.equal(isJapaneseAnimeCard({id:1,titles:{JP:'日本語'}}),true);
+ assert.equal(isJapaneseAnimeCard({id:1,titles:{JP:'日本語'}}),false);
+ assert.equal(isJapaneseAnimeCard({id:6,titles:{JP:'日本語'},original_language:'ja',origin_country:['JP']}),false);
+ assert.equal(isJapaneseAnimeCard({id:7,titles:{JP:'日本語'},original_language:'ja',origin_country:['JP'],genre_ids:[16]}),true);
  assert.equal(isJapaneseAnimeCard({id:2,titles:{JP:'韓国ドラマ'},original_language:'ko',origin_country:['KR']}),false);
  assert.equal(isJapaneseAnimeCard({id:3,titles:{BR:'Série coreana'},original_language:'ko',origin_country:['KR']}),false);
  assert.equal(isJapaneseAnimeCard({id:4,titles:{JP:'Drama'},type:'live-action',origin_country:['JP']}),false);

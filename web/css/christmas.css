@@ -19,3 +19,19 @@ html.christmas-theme .card:hover{filter:drop-shadow(0 0 12px #c49a4a30)}
 @media(prefers-reduced-motion:reduce){.christmas-snow{display:none}.watch-eye{transition:none}}
 
 #app{position:relative;z-index:1}
+
+/* v44: fundo natalino enviado pelo usuário e mascotes na navegação. */
+html.christmas-theme body{
+ background-color:#050914;
+ background-image:linear-gradient(180deg,rgba(3,8,20,.68),rgba(3,8,20,.84) 55%,rgba(3,8,20,.9)),url('/assets/christmas-background.webp');
+ background-position:center top;background-size:cover;background-repeat:no-repeat;background-attachment:fixed;
+}
+.masthead{position:relative;overflow:visible}
+.christmas-header-stickers{position:absolute;left:clamp(220px,24vw,390px);top:-19px;width:174px;height:88px;z-index:2;pointer-events:none}
+.christmas-header-stickers img{position:absolute;bottom:0;width:56px;height:76px;object-fit:contain;filter:drop-shadow(0 4px 8px #000a)}
+.christmas-header-stickers img:nth-child(1){left:0;width:51px;height:68px}
+.christmas-header-stickers img:nth-child(2){left:48px;width:65px;height:82px}
+.christmas-header-stickers img:nth-child(3){left:112px;width:55px;height:73px}
+.site-header .brand,.site-header .top-nav,.site-header .header-tools,.site-header .header-account{position:relative;z-index:3}
+@media(max-width:1100px){.christmas-header-stickers{display:none}}
+@media(max-width:760px){html.christmas-theme body{background-attachment:scroll;background-position:center top;background-size:auto 100vh}}

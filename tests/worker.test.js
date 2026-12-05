@@ -9,7 +9,7 @@ test('AnimeDragon expõe catálogo e reprodução por rotas próprias',async()=>
  const health=await(await worker.fetch(new Request('https://anime.test/api/health'),env,{})).json();
  assert.equal(health.service,'AnimeDragon');
  assert.equal(health.catalogSource,undefined);
- assert.equal(health.version,'43.1.0');
+ assert.equal(health.version,'44.0.0');
  assert.deepEqual(health.playbackProviders,['primary']);
  const available=await(await worker.fetch(new Request('https://anime.test/api/playback/providers'),env,{})).json();
  assert.deepEqual(available.providers.map(p=>p.id),['primary']);
@@ -21,6 +21,7 @@ test('reprodução consulta serviço de catálogo com IDs opacos e retorna somen
  const calls=[];
  globalThis.fetch=async input=>{
   const u=new URL(input);calls.push(u.pathname);
+  if(u.hostname==='api.themoviedb.org')return Response.json({results:[{id:77,name:'Anime teste',original_name:'Anime teste JP',original_language:'ja',origin_country:['JP'],genre_ids:[16]}]});
   if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste',JP:'Anime teste JP'}},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'episode_x',season:1,number:1}]}});
   if(u.pathname==='/episode/episode_x')return Response.json({data:{anime:{id:'anime_x'},season:1,number:1,streams:[
    {audio:'dublado',is_offline:false,url:'https://akumast.net/i/token/h.jpg'},
@@ -71,16 +72,17 @@ test('rotas do catálogo expõem pesquisa, detalhes e episódios serviço de cat
  const calls=[];
  globalThis.fetch=async input=>{
   const u=new URL(input);calls.push(u.pathname);
+  if(u.hostname==='api.themoviedb.org')return Response.json({results:[{id:77,name:'Anime teste',original_name:'Anime teste JP',original_language:'ja',origin_country:['JP'],genre_ids:[16]}]});
   if(u.pathname==='/animes/pesquisar')return Response.json({data:[{id:'anime_x',titles:{BR:'Anime teste',JP:'Anime teste JP'}}],meta:{current_page:1,last_page:1}});
   if(u.pathname==='/anime/anime_x')return Response.json({data:{hero:{id:'anime_x',titles:{BR:'Anime teste'},poster_src:'https://img.example/poster.jpg'},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'episode_x',number:1,season:1,title:'Episódio 1'}]}});
   return new Response('',{status:404});
  };
- const env={};
+ const env={TMDB_API_KEY:'test'};
  const search=await(await worker.fetch(new Request('https://anime.test/api/catalog/search?q=Anime'),env,{})).json();
  assert.equal(search.results[0].id,'anime_x');
  const detail=await(await worker.fetch(new Request('https://anime.test/api/catalog/tv/anime_x'),env,{})).json();
  assert.equal(detail.item.title,'Anime teste');
  const season=await(await worker.fetch(new Request('https://anime.test/api/catalog/tv/anime_x/season/1'),env,{})).json();
  assert.equal(season.season.episodes[0].source_episode_id,'episode_x');
- assert.deepEqual(calls,['/animes/pesquisar','/anime/anime_x','/anime/anime_x']);
+ assert.deepEqual(calls,['/animes/pesquisar','/3/search/tv','/anime/anime_x','/anime/anime_x']);
 });
