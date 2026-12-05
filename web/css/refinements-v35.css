@@ -60,3 +60,10 @@
 }
 @media(max-width:430px){.home-view .rotating-hero .hero-dots{gap:5px}.home-view .rotating-hero .hero-dots button{max-width:17px}}
 @media(prefers-reduced-motion:reduce){.home-view .rotating-hero .hero-video-stage{display:none!important}}
+
+/* Hero inicial: mantÃ©m a troca automÃ¡tica, sem controles visÃ­veis. */
+.home-view .rotating-hero .hero-switcher { display: none !important; }
+@media (max-width: 760px) {
+  .home-view .rotating-hero .hero-content { padding-bottom: 64px !important; }
+}
+
