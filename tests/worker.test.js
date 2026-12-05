@@ -9,7 +9,7 @@ test('AnimeDragon expõe catálogo e reprodução por rotas próprias',async()=>
  const health=await(await worker.fetch(new Request('https://anime.test/api/health'),env,{})).json();
  assert.equal(health.service,'AnimeDragon');
  assert.equal(health.catalogSource,undefined);
- assert.equal(health.version,'44.2.0');
+ assert.equal(health.version,'44.3.0');
  assert.deepEqual(health.playbackProviders,['primary']);
  const available=await(await worker.fetch(new Request('https://anime.test/api/playback/providers'),env,{})).json();
  assert.deepEqual(available.providers.map(p=>p.id),['primary']);
