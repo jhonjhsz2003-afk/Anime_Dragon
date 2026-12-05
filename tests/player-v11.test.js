@@ -9,7 +9,7 @@ import {mergeCaptions} from '../web/js/captions.js';
 import {disposeMedia} from '../web/js/media-lifecycle.js';
 import {preferredAlternative,createPlaybackRecovery} from '../web/js/playback-watchdog.js';
 import {playbackSourceLabel} from '../web/js/player.js';
-import {isAnimeFireSource} from '../web/js/sources.js';
+import {isPlayerSource} from '../web/js/sources.js';
 
 const settle=async()=>{for(let i=0;i<6;i++)await new Promise(resolve=>setImmediate(resolve));};
 function fixture(overrides={},externalDiscussion=false){
@@ -29,7 +29,7 @@ function fixture(overrides={},externalDiscussion=false){
   const createElement=document.createElement.bind(document);
   document.createElement=name=>{const el=createElement(name);if(name==='track')el.track={mode:'disabled'};return el;};
   let seq=0;const timers=new Map();
-  const context=vm.createContext({window,document,MutationObserver:window.MutationObserver,AbortController,Blob,chooseCaption,mergeCaptions,disposeMedia,preferredAlternative,createPlaybackRecovery,createOpeningSkip,isAnimeFireSource,console,Date,
+  const context=vm.createContext({window,document,MutationObserver:window.MutationObserver,AbortController,Blob,chooseCaption,mergeCaptions,disposeMedia,preferredAlternative,createPlaybackRecovery,createOpeningSkip,isPlayerSource,console,Date,
     URL:Object.assign(class URLMock extends globalThis.URL {},{createObjectURL:()=>`blob:caption-${++seq}`,revokeObjectURL:value=>calls.revoked.push(value)}),
     setTimeout:(fn,delay)=>{const id=++seq;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),
     createPlaybackWatchdog:()=>({start(){},stop(){},progress(){}}),
@@ -39,7 +39,7 @@ function fixture(overrides={},externalDiscussion=false){
   vm.runInContext(code,context);
   const options={title:'Anime & teste',poster:'/poster.svg',season:1,episode:1,autoplay:false,
     episodes:[{episode_number:1,name:'Primeira histÃ³ria'},{episode_number:2,name:'PrÃ³ximo capÃ­tulo'},{episode_number:3,name:'Ainda nÃ£o chegou',air_date:'2099-01-01'}],
-    loadSource:async()=>({streams:[{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/first.mp4',type:'application/vnd.apple.mpegurl',label:'VÃ­deo original'},{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/second.mp4',type:'application/vnd.apple.mpegurl',label:'1080p'}],complete:true}),
+    loadSource:async()=>({streams:[{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/first.mp4',type:'application/vnd.apple.mpegurl',label:'VÃ­deo original'},{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/second.mp4',type:'application/vnd.apple.mpegurl',label:'1080p'}],complete:true}),
     loadCommunity:async()=>({total:12,comments:[],progress:[]}),loadHls:async()=>{},
     onProgress:(...args)=>calls.progress.push(args),onActivity:async()=>{},onEnded:async()=>{},onMutation:async()=>{},
     onEpisode:episode=>calls.episodes.push(episode),onComments:payload=>{calls.comments.push(payload);const panel=document.querySelector('#discussion');panel.hidden=!panel.hidden;},onClose:()=>calls.closed++,
@@ -61,8 +61,8 @@ test('source labels describe supplied video metadata without inventing audio var
   assert.equal(playbackSourceLabel({label:'  '}),'Vídeo 1');
 });
 
-test('mounted player loads episode opening from AnimeFire chapters and cleans up on source change',async()=>{
- const f=fixture({loadSource:async()=>({streams:[{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/intro.m3u8',type:'application/vnd.apple.mpegurl',chapters:[{type:'Intro',start:35.25,end:125.5}]},{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/other.m3u8',type:'application/vnd.apple.mpegurl',chapters:[]}],complete:true})});
+test('mounted player loads episode opening from serviço de catálogo chapters and cleans up on source change',async()=>{
+ const f=fixture({loadSource:async()=>({streams:[{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/intro.m3u8',type:'application/vnd.apple.mpegurl',chapters:[{type:'Intro',start:35.25,end:125.5}]},{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/other.m3u8',type:'application/vnd.apple.mpegurl',chapters:[]}],complete:true})});
  try{
   await settle();const video=f.q('video');Object.defineProperty(video,'duration',{get:()=>1420});Object.defineProperty(video,'readyState',{get:()=>4});video.playbackRate=1;
   assert.equal(f.q('[data-opening-skip]').hidden,true);f.fire('video','loadedmetadata');await settle();
@@ -156,10 +156,10 @@ test('external captions start disabled unless automatic captions were explicitly
 });
 
 test('destroy silences the video, releases captions and ignores delayed provider updates',async()=>{
-  let update;const f=fixture({loadSource:async({onUpdate})=>{update=onUpdate;return {streams:[{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/first.mp4',type:'application/vnd.apple.mpegurl'}],complete:false};}});
+  let update;const f=fixture({loadSource:async({onUpdate})=>{update=onUpdate;return {streams:[{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/first.mp4',type:'application/vnd.apple.mpegurl'}],complete:false};}});
   await settle();f.controller.destroy();
   assert.equal(f.q('video').muted,true);assert.equal(f.q('video').paused,true);assert.equal(f.q('video').getAttribute('src'),null);
-  update({streams:[{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/late.mp4'}],complete:true});await settle();
+  update({streams:[{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/late.mp4'}],complete:true});await settle();
   assert.equal(f.q('video').getAttribute('src'),null);assert.equal(f.timers.size,0);
 });
 
@@ -175,7 +175,7 @@ function hlsFixture(overrides={}){
   attachMedia(video){this.video=video;}
   destroy(){this.destroyed=true;}
  }
- const f=fixture({loadSource:async()=>({streams:[{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/episode.m3u8',type:'application/vnd.apple.mpegurl'},{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/alternate.mp4',type:'application/vnd.apple.mpegurl'}],complete:true}),...overrides});f.window.Hls=Hls;f.q('video').canPlayType=()=>'';
+ const f=fixture({loadSource:async()=>({streams:[{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/episode.m3u8',type:'application/vnd.apple.mpegurl'},{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/alternate.mp4',type:'application/vnd.apple.mpegurl'}],complete:true}),...overrides});f.window.Hls=Hls;f.q('video').canPlayType=()=>'';
  return {...f,get hls(){return current;}};
 }
 
@@ -204,14 +204,14 @@ test('HLS engine fallback ignores late native errors while the alternative engin
 async function runRetry(f,delay){const job=[...f.timers].find(([,row])=>row.delay===delay);assert.ok(job,`retry ${delay} scheduled`);f.timers.delete(job[0]);job[1].fn();await settle();}
 
 test('an empty initial provider response renews automatically and starts the next available video',async()=>{
- const requests=[];const f=fixture({loadSource:async options=>{requests.push(options);return requests.length===1?{streams:[],complete:true}:{streams:[{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/renewed.mp4',type:'application/vnd.apple.mpegurl'}],complete:true};}});try{
+ const requests=[];const f=fixture({loadSource:async options=>{requests.push(options);return requests.length===1?{streams:[],complete:true}:{streams:[{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/renewed.mp4',type:'application/vnd.apple.mpegurl'}],complete:true};}});try{
   await settle();assert.equal(requests.length,1);assert.equal(f.q('[data-overlay-retry]').hidden,true);assert.match(f.q('[data-message-title]').textContent,/automaticamente/);
   await runRetry(f,900);assert.equal(requests.length,2);assert.equal(requests[1].fresh,true);assert.equal(f.q('video').src,'https://akumast.net/i/test/renewed.mp4');assert.equal(f.q('video').paused,false);
  }finally{f.controller.destroy();}
 });
 
 test('a failed metadata request recovers without a manual press and cancels obsolete attempts',async()=>{
- const requests=[];const f=fixture({loadSource:async options=>{requests.push(options);if(requests.length===1)throw Error('temporary outage');return {streams:[{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/recovered.mp4',type:'application/vnd.apple.mpegurl'}],complete:true};}});try{
+ const requests=[];const f=fixture({loadSource:async options=>{requests.push(options);if(requests.length===1)throw Error('temporary outage');return {streams:[{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/recovered.mp4',type:'application/vnd.apple.mpegurl'}],complete:true};}});try{
   await settle();assert.equal(f.q('[data-overlay-retry]').hidden,true);assert.equal(requests[0].signal.aborted,true);await runRetry(f,900);assert.equal(f.q('video').src,'https://akumast.net/i/test/recovered.mp4');assert.equal(f.calls.plays,1);
  }finally{f.controller.destroy();}
 });
@@ -240,7 +240,7 @@ test('a browser autoplay policy leaves the ready video waiting for a click beyon
 });
 
 test('a slow provider metadata deadline does not discard an already loading valid HLS source',async()=>{
- const f=hlsFixture({loadSource:async({onUpdate})=>{onUpdate({streams:[{kind:'direct',providerId:'animefire',url:'https://akumast.net/i/test/episode.m3u8',type:'application/vnd.apple.mpegurl'}],complete:false});throw Error('another provider timed out');}});try{
+ const f=hlsFixture({loadSource:async({onUpdate})=>{onUpdate({streams:[{kind:'direct',providerId:'primary',url:'https://akumast.net/i/test/episode.m3u8',type:'application/vnd.apple.mpegurl'}],complete:false});throw Error('another provider timed out');}});try{
   await settle();assert.ok(f.hls);assert.equal([...f.timers.values()].some(job=>job.delay===900),false);f.hls.emit('manifest');await settle();assert.equal(f.calls.plays,1);assert.equal(f.q('video').paused,false);
  }finally{f.controller.destroy();}
 });

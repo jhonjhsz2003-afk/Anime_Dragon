@@ -6,8 +6,8 @@ import {mountDiscussion} from './discussion.js?v=38.0.0';
 import {bindLiveSearch,rankSearchResults} from './live-search.js?v=11.0.0';
 import {preferredCaptionLocale} from './caption-language.js?v=9.6.1';
 import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.1.0';
-import { mountWatchPlayer } from './player.js?v=41.0.0';
-import {createSourceLoader} from './sources.js?v=41.0.0';
+import { mountWatchPlayer } from './player.js?v=42.0.0';
+import {createSourceLoader} from './sources.js?v=42.0.0';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,7 +100,7 @@ function section(id,title,subtitle,items,{renderer=card,link=''}={}){
 function episodeRailCard(p){
  const episode=p.last_episode_to_air;
  const date=episode?.air_date?new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'UTC'}).format(new Date(episode.air_date+'T12:00:00Z')):'';
- return `<button type="button" class="card episode-rail-card" data-id="${esc(p.id)}" data-season="${episode?.season_number??1}" data-episode="${episode?.episode_number??1}" data-episode-id="${esc(episode?.animefire_episode_id||'')}" aria-label="Ver ${esc(p.title)}, episódio ${episode?.episode_number??1}"><div class="poster-wrap">${imageTag(p)}<span class="card-play">▶</span><span class="release-tag">EP.${episode?.episode_number??1}</span></div><div class="card-body"><div class="card-title">${esc(p.title)}</div><div class="card-sub">${date?`Disponível desde ${esc(date)}`:'Episódio recente'}</div></div></button>`;
+ return `<button type="button" class="card episode-rail-card" data-id="${esc(p.id)}" data-season="${episode?.season_number??1}" data-episode="${episode?.episode_number??1}" data-episode-id="${esc(episode?.source_episode_id||'')}" aria-label="Ver ${esc(p.title)}, episódio ${episode?.episode_number??1}"><div class="poster-wrap">${imageTag(p)}<span class="card-play">▶</span><span class="release-tag">EP.${episode?.episode_number??1}</span></div><div class="card-body"><div class="card-title">${esc(p.title)}</div><div class="card-sub">${date?`Disponível desde ${esc(date)}`:'Episódio recente'}</div></div></button>`;
 }
 function upcomingRailCard(p){
  const valid=/^\d{4}-\d{2}-\d{2}$/.test(p.first_air_date||'')&&Number.isFinite(Date.parse(p.first_air_date));
@@ -172,7 +172,7 @@ function layout(inner){
 function home(){
  const d=state.home,hero=(d.featured||d.trending)[0];
  if(!hero)return empty('Ainda não há animes por aqui.','Tente novamente em instantes.');
- return `<div class="layout"><div class="home-main">${heroMarkup()}${d.updated?.length?section('updated','Novos episódios','Animes atuais que acabaram de receber episódio novo',d.updated,{renderer:episodeRailCard,link:'#anime?sort=first_air_date.desc'}):''}${continueWatching()}${section('popular',d.trendingSource==='animefire_week'?'Em alta nesta semana':'Em alta agora','Tendências e histórias que estão movimentando a temporada',d.trending,{link:'#anime'})}${d.upcoming?.length?section('upcoming','Próximas estreias','Novas séries com data anunciada · Veja também temporadas e episódios na agenda',d.upcoming,{renderer:upcomingRailCard,link:'#releases'}):''}${section('top','Melhores do momento','Boas avaliações, popularidade e variedade entre os animes atuais',d.top,{link:'#anime?sort=vote_average.desc'})}${d.popular?.length?section('ranking','Populares agora','Uma seleção de animes atuais que vale conhecer',d.popular.slice(0,10),{renderer:rankedCard}):''}${section('recent','Estreias recentes','Histórias que chegaram recentemente ao catálogo',d.recent,{link:'#anime?sort=first_air_date.desc'})}<section class="section home-discovery"><div class="discovery-bar"><div><span class="eyebrow">CATÁLOGO ATUALIZADO AUTOMATICAMENTE</span><h2>Qual universo combina com você?</h2></div><button class="secondary" id="surprise-me" data-surprise>${icon('shuffle')} Surpreenda-me</button></div><div class="mood-chips">${genres.map(([id,name,symbol])=>`<a href="#anime?genre=${id}">${symbol} ${name}</a>`).join('')}</div></section></div></div>`;
+ return `<div class="layout"><div class="home-main">${heroMarkup()}${d.updated?.length?section('updated','Novos episódios','Animes atuais que acabaram de receber episódio novo',d.updated,{renderer:episodeRailCard,link:'#anime?sort=first_air_date.desc'}):''}${continueWatching()}${section('popular',d.trendingSource==='primary_week'?'Em alta nesta semana':'Em alta agora','Tendências e histórias que estão movimentando a temporada',d.trending,{link:'#anime'})}${d.upcoming?.length?section('upcoming','Próximas estreias','Novas séries com data anunciada · Veja também temporadas e episódios na agenda',d.upcoming,{renderer:upcomingRailCard,link:'#releases'}):''}${section('top','Melhores do momento','Boas avaliações, popularidade e variedade entre os animes atuais',d.top,{link:'#anime?sort=vote_average.desc'})}${d.popular?.length?section('ranking','Populares agora','Uma seleção de animes atuais que vale conhecer',d.popular.slice(0,10),{renderer:rankedCard}):''}${section('recent','Estreias recentes','Histórias que chegaram recentemente ao catálogo',d.recent,{link:'#anime?sort=first_air_date.desc'})}<section class="section home-discovery"><div class="discovery-bar"><div><span class="eyebrow">CATÁLOGO ATUALIZADO AUTOMATICAMENTE</span><h2>Qual universo combina com você?</h2></div><button class="secondary" id="surprise-me" data-surprise>${icon('shuffle')} Surpreenda-me</button></div><div class="mood-chips">${genres.map(([id,name,symbol])=>`<a href="#anime?genre=${id}">${symbol} ${name}</a>`).join('')}</div></section></div></div>`;
 }
 function genreTiles(){return `<div class="genre-grid">${genres.map(([id,name,symbol],i)=>`<a class="genre genre-${i}" href="#anime?genre=${id}"><span>${symbol}</span><b>${name}</b>${icon('right')}</a>`).join('')}</div>`}
 function heading(title,subtitle){return `<div class="page-heading"><span class="eyebrow">ANIMEDRAGON</span><h1>${title}</h1><p>${subtitle}</p></div>`}
@@ -402,7 +402,7 @@ async function openDetails(id,preferredSeason,discussionEpisode=null,fromBack=fa
    $('#episode-search').disabled=true;$('#episode-order').disabled=true;
    $('#episodes').innerHTML=empty(announced?'Esta história ainda vai estrear.':'Episódios ainda não cadastrados.',announced?'Confira a data anunciada em Lançamentos. Os episódios aparecem quando forem cadastrados.':'O catálogo ainda não tem episódios disponíveis para este anime.');
   }
-  if(discussionEpisode!==null){const item=state.episodes.find(row=>Number(row.episode_number)===Number(discussionEpisode));if(item)openPlayer(Number(item.episode_number),false,item.animefire_episode_id);}
+  if(discussionEpisode!==null){const item=state.episodes.find(row=>Number(row.episode_number)===Number(discussionEpisode));if(item)openPlayer(Number(item.episode_number),false,item.source_episode_id);}
  }catch(e){if(version!==modalVersion)return;setModal(`<div class="modal-head"><h2 id="detail-title">Não foi possível abrir</h2></div>${empty('Tente novamente em instantes.',esc(e.message),'<button class="primary" id="retry-details">Tentar novamente</button>')}`);const retry=$('#retry-details');if(retry)retry.onclick=()=>openDetails(id)}
 }
 async function loadSeason(id,season){
@@ -417,7 +417,7 @@ async function loadSeason(id,season){
  catch(e){if(version===seasonVersion&&modal===modalVersion){host.innerHTML=empty('Não foi possível carregar os episódios.',esc(e.message),'<button class="primary" id="retry-season">Tentar novamente</button>');$('#retry-season').onclick=()=>loadSeason(id,season)}}
 }
 let episodePreparation=null;
-function prepareEpisode(episode){if(episodePreparation||state.prefs.economy||navigator.connection?.saveData||!state.details)return;const item=state.episodes.find(x=>x.episode_number===episode);if(!item)return;episodePreparation=loadPlayback(state.details.id,state.season,episode,{episodeId:item.animefire_episode_id}).catch(()=>{}).finally(()=>{episodePreparation=null;});}
+function prepareEpisode(episode){if(episodePreparation||state.prefs.economy||navigator.connection?.saveData||!state.details)return;const item=state.episodes.find(x=>x.episode_number===episode);if(!item)return;episodePreparation=loadPlayback(state.details.id,state.season,episode,{episodeId:item.source_episode_id}).catch(()=>{}).finally(()=>{episodePreparation=null;});}
 function renderEpisodes(options={}){
  const host=$('#episodes');if(!host)return;const focusedWatched=document.activeElement?.dataset?.watched;
  if(!state.episodes.length&&!state.details?.seasons?.length){
@@ -427,7 +427,7 @@ function renderEpisodes(options={}){
  }
  const today=releaseDay(),watchedNumbers=new Set(state.watched.filter(x=>x.season===state.season).map(x=>x.episode));
  const available=state.episodes.filter(e=>Number(e.episode_number)>0).sort((a,b)=>a.episode_number-b.episode_number),resume=state.history.find(p=>String(p.id)===String(state.details?.id)&&p.season===state.season),first=available.find(e=>e.episode_number===resume?.episode)||available.find(e=>!watchedNumbers.has(e.episode_number))||available[0],watch=$('#detail-watch');
- if(watch){watch.disabled=!first;watch.textContent=first?`▶ ${resume?.episode===first.episode_number?'Continuar':'Assistir'} EP.${first.episode_number}`:'Nenhum episódio disponível';watch.onclick=()=>first&&openPlayer(first.episode_number,false,first.animefire_episode_id);}
+ if(watch){watch.disabled=!first;watch.textContent=first?`▶ ${resume?.episode===first.episode_number?'Continuar':'Assistir'} EP.${first.episode_number}`:'Nenhum episódio disponível';watch.onclick=()=>first&&openPlayer(first.episode_number,false,first.source_episode_id);}
  const normalize=value=>String(value||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(),q=normalize($('#episode-search')?.value),order=$('#episode-order'),desc=order?.value==='desc',filterKey=`${state.season}|${desc}|${q}`;
  if(order){order.textContent=desc?'↑ Do último ao primeiro':'↓ Do primeiro ao último';order.setAttribute('aria-pressed',String(desc));}
  if(host.dataset.filterKey!==filterKey){state.episodeLimit=40;host.dataset.filterKey=filterKey;}
@@ -435,7 +435,7 @@ function renderEpisodes(options={}){
  const numeric=q.match(/^(?:ep(?:isodio)?\.?\s*)?(\d+)$/)?.[1],episodes=state.episodes.filter(e=>!q||String(e.episode_number)===(numeric||q)||normalize(e.name).includes(q)).sort((a,b)=>(desc?-1:1)*(a.episode_number-b.episode_number)),visible=episodes.slice(0,state.episodeLimit||40),dateFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC'});
  const tile=e=>{const future=e.air_date&&e.air_date>today,watched=watchedNumbers.has(e.episode_number),name=esc(`EP.${e.episode_number} · ${e.name||'Episódio'}`),still=e.still_path||state.details?.backdrop_path;
   const preview=e.thumbnail||still?`<img src="${esc(e.thumbnail||img(still,state.prefs.economy?'w300':'w500'))}" ${!e.thumbnail&&still&&!state.prefs.economy?`srcset="${img(still,'w300')} 300w, ${img(still,'w500')} 500w, ${img(still,'w780')} 780w" sizes="(max-width: 600px) calc(100vw - 40px), (max-width: 1000px) 46vw, (max-width: 1500px) 30vw, 22vw"`:''} alt="" loading="lazy" decoding="async" width="500" height="281">`:'<span class="preview-missing">Prévia indisponível</span>';
-  return `<div class="episode-tile ${watched?'is-watched':''}"><button type="button" class="episode" data-episode="${e.episode_number}" data-episode-id="${esc(e.animefire_episode_id||'')}" aria-label="Assistir ${name}"><span class="episode-preview">${preview}<span class="episode-badge">EP. ${e.episode_number}</span>${e.runtime?`<span class="episode-duration">${e.runtime} min</span>`:''}<span class="episode-preview-play" aria-hidden="true">▶</span>${watched?'<span class="episode-watched-line"></span>':''}</span><span class="episode-info"><b>${name}</b><small>${future?'Data prevista: ':''}${e.air_date?dateFormat.format(new Date(e.air_date+'T12:00:00Z')):'Data não informada'}</small>${e.overview?`<span class="episode-description">${esc(e.overview)}</span>`:''}</span></button><button type="button" class="watched-toggle" data-watched="${e.episode_number}" aria-label="${watched?'Desmarcar':'Marcar'} episódio ${e.episode_number} como assistido" aria-pressed="${watched}"  >${watched?'✓ Assistido':'○ Marcar como assistido'}</button></div>`;
+  return `<div class="episode-tile ${watched?'is-watched':''}"><button type="button" class="episode" data-episode="${e.episode_number}" data-episode-id="${esc(e.source_episode_id||'')}" aria-label="Assistir ${name}"><span class="episode-preview">${preview}<span class="episode-badge">EP. ${e.episode_number}</span>${e.runtime?`<span class="episode-duration">${e.runtime} min</span>`:''}<span class="episode-preview-play" aria-hidden="true">▶</span>${watched?'<span class="episode-watched-line"></span>':''}</span><span class="episode-info"><b>${name}</b><small>${future?'Data prevista: ':''}${e.air_date?dateFormat.format(new Date(e.air_date+'T12:00:00Z')):'Data não informada'}</small>${e.overview?`<span class="episode-description">${esc(e.overview)}</span>`:''}</span></button><button type="button" class="watched-toggle" data-watched="${e.episode_number}" aria-label="${watched?'Desmarcar':'Marcar'} episódio ${e.episode_number} como assistido" aria-pressed="${watched}"  >${watched?'✓ Assistido':'○ Marcar como assistido'}</button></div>`;
  };
  host.innerHTML=`<div class="episode-count">${episodes.length} ${episodes.length===1?'episódio':'episódios'}${q?' encontrados':''}${visible.length<episodes.length?` · exibindo ${visible.length}`:''}</div>`+(episodes.length?`<div class="episode-grid">${visible.map(tile).join('')}</div>${visible.length<episodes.length?`<button type="button" class="secondary episodes-more" id="episodes-more">Mostrar mais ${Math.min(40,episodes.length-visible.length)} episódios ${icon('right')}</button>`:''}`:empty('Nenhum episódio encontrado.',q?'Tente outro nome ou número.':'Esta temporada ainda não tem episódios cadastrados.'));
  $$('[data-episode]',host).forEach(b=>{b.onclick=()=>openPlayer(Number(b.dataset.episode),false,b.dataset.episodeId);let timer;const warm=()=>b.isConnected&&!b.disabled&&prepareEpisode(Number(b.dataset.episode));b.onpointerenter=()=>{timer=setTimeout(warm,180)};b.onpointerleave=()=>clearTimeout(timer);b.onfocus=warm;b.onpointerdown=warm;});
@@ -460,7 +460,7 @@ function rememberEpisodeOpened(p,season,episode){
 }
 async function openPlayer(episode,fromHistory=false,episodeId=''){
  const p=state.details,season=state.season;if(!p)return;
- episodeId=episodeId||state.episodes.find(x=>Number(x.episode_number)===Number(episode))?.animefire_episode_id||'';
+ episodeId=episodeId||state.episodes.find(x=>Number(x.episode_number)===Number(episode))?.source_episode_id||'';
  if(!fromHistory){
   const current=overlayState(),next={type:'player',id:String(p.id),season:Number(season),episode:Number(episode)};
   writeOverlay(next,{replace:current?.type==='player'});
@@ -478,7 +478,7 @@ async function openPlayer(episode,fromHistory=false,episodeId=''){
    return loadPlayback(p.id,season,episode,{...options,episodeId});
   },
   captionLocale,loadSubtitles:()=>api(`/api/subtitles?id=${encodeURIComponent(p.id)}&season=${season}&episode=${episode}&locale=${encodeURIComponent(captionLocale)}`),autoCaptions:state.prefs.autoCaptions===true,
-  prefetch:next=>{const item=state.episodes.find(x=>Number(x.episode_number)===Number(next));return !state.prefs.economy&&!navigator.connection?.saveData?loadPlayback(p.id,season,next,{episodeId:item?.animefire_episode_id||''}):Promise.resolve();},
+  prefetch:next=>{const item=state.episodes.find(x=>Number(x.episode_number)===Number(next));return !state.prefs.economy&&!navigator.connection?.saveData?loadPlayback(p.id,season,next,{episodeId:item?.source_episode_id||''}):Promise.resolve();},
   loadCommunity:()=>api(`/api/community/${p.id}?season=${season}&episode=${episode}`),loadHls,loadShaka,
   onComments:()=>{const panel=$('#discussion');if(panel){panel.hidden=!panel.hidden;if(!panel.hidden){panel.scrollIntoView({block:'start',behavior:'smooth'});panel.querySelector('textarea,a,button')?.focus();}}},
   onMutation:async payload=>{if(!state.user)throw new Error('Entre na sua conta para salvar sua coleção e participar.');await post(`/api/community/${p.id}`,payload);syncCollectionCounts().catch(()=>{});},
@@ -590,7 +590,7 @@ function resumeCard(p){
 }
 function continueWatching(){
  const items=state.history.filter(p=>Number(p.episode)>0).slice(0,8);if(!items.length)return '';
- return `<section class="section continue-section"><div class="section-head"><div><h2>Você parou na melhor parte.</h2><p>Volte aos últimos episódios que você abriu neste navegador. O AnimeFire não informa o minuto exato.</p></div><a href="#history" class="text-link">Ver histórico →</a></div><div class="continue-rail" tabindex="0" aria-label="Retomar episódios">${items.map(resumeCard).join('')}</div></section>`;
+ return `<section class="section continue-section"><div class="section-head"><div><h2>Você parou na melhor parte.</h2><p>Volte aos últimos episódios que você abriu neste navegador. A fonte de vídeo não informa o minuto exato.</p></div><a href="#history" class="text-link">Ver histórico →</a></div><div class="continue-rail" tabindex="0" aria-label="Retomar episódios">${items.map(resumeCard).join('')}</div></section>`;
 }
 function bindResumeCards(root=document){
  $$('[data-resume]',root).forEach(b=>b.onclick=async()=>{const p=state.history.find(p=>String(p.id)===String(b.dataset.resume)&&Number(p.season)===Number(b.dataset.season)&&Number(p.episode)===Number(b.dataset.episode));if(!p)return;await openDetails(p.id,p.season);if(state.details?.id===p.id)openPlayer(p.episode)});
@@ -748,7 +748,7 @@ authSession.start();
 
 // Returning to the tab never rebuilds the current page. Catalog data refreshes on the next normal navigation/request.
 
-// Os detalhes, temporadas e episódios vêm do catálogo AnimeFire.
+// Os detalhes, temporadas e episódios vêm do catálogo Player.
 async function enrichDetails(){ return; }
 
 // Prepare only a destination the visitor points to; never preload all genres.

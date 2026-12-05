@@ -47,7 +47,7 @@ export async function database(env) {
 
         env.DB.prepare("INSERT OR IGNORE INTO anime_library SELECT * FROM anime_collections WHERE NOT EXISTS(SELECT 1 FROM app_config WHERE key='library_v9')"),
 
-        env.DB.prepare("INSERT OR IGNORE INTO app_config(key,value) VALUES('library_v9','1'),('animefire_ids_v1','1')")
+        env.DB.prepare("INSERT OR IGNORE INTO app_config(key,value) VALUES('library_v9','1'),('primary_ids_v1','1')")
 
       ]);
 
@@ -90,13 +90,13 @@ async function migrateAnimeIds(db){
     ['leaderboard_sessions','user_id,session_key,anime_id,season,episode,started_at,last_ping_at,active_ms','user_id TEXT NOT NULL,session_key TEXT NOT NULL,anime_id TEXT NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,started_at INTEGER NOT NULL,last_ping_at INTEGER NOT NULL,active_ms INTEGER NOT NULL DEFAULT 0','PRIMARY KEY(user_id)']
   ];
   const names=specs.map(([table])=>`'${table}'`).join(',');
-  const layouts=await db.prepare(`SELECT name,sql,(SELECT value FROM app_config WHERE key='animefire_ids_v1') AS migrated FROM sqlite_master WHERE type='table' AND name IN (${names})`).all();
+  const layouts=await db.prepare(`SELECT name,sql,(SELECT value FROM app_config WHERE key='primary_ids_v1') AS migrated FROM sqlite_master WHERE type='table' AND name IN (${names})`).all();
   if(layouts.results?.[0]?.migrated)return;
   const definitions=new Map((layouts.results||[]).map(row=>[row.name,row.sql||'']));
   let changed=false;
   for(const [table,columns,definition,keys] of specs){
     if(!/\banime_id\s+INTEGER\b/i.test(definitions.get(table)||''))continue;
-    const backup=`${table}_animefire_v1`;
+    const backup=`${table}_primary_v1`;
     await db.batch([
       db.prepare(`ALTER TABLE ${table} RENAME TO ${backup}`),
       db.prepare(`CREATE TABLE ${table}(${definition},${keys})`),

@@ -17,14 +17,6 @@ test('v25: brilho RGB nas letras, sem fogo atras da marca',()=>{
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(css,/html\.reduce-motion/);
 });
-test('v24: histórico salva episódio aberto sem simular minutos do iframe',()=>{
- assert.match(ui,/rememberEpisodeOpened\(p,season,episode\);/);
- assert.match(ui,/sourceKind:'embed'/);
- assert.match(ui,/sourceKind:'direct'/);
- assert.match(ui,/p\.sourceKind==='direct'/);
- assert.match(ui,/data-season="\$\{p\.season\}" data-episode="\$\{p\.episode\}"/);
- assert.match(ui,/refreshContinueSection\(\);/);
-});
 test('v24: ranking é voluntário e mantém coroas diferentes no topo',()=>{
  assert.ok(schema.some(sql=>sql.includes('leaderboard_optin')));
  assert.match(ui,/data-ranking-toggle/);

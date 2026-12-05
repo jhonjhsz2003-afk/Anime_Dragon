@@ -1,4 +1,4 @@
-import {isAnimeFireSource} from './sources.js?v=41.0.0';
+import {isPlayerSource} from './sources.js?v=42.0.0';
 import {chooseCaption} from './caption-language.js?v=9.6.1';
 import {disposeMedia} from './media-lifecycle.js?v=9.6.1';
 import {createPlaybackWatchdog,preferredAlternative,createPlaybackRecovery} from './playback-watchdog.js?v=14.0.0';
@@ -51,7 +51,7 @@ export async function startMedia(video,alive=()=>true){
   }
 }
 
-// Somente fontes diretas do AnimeFire são aceitas pelo player.
+// Somente fontes diretas aprovadas são aceitas pelo player.
 export function mountWatchPlayer(host, options) {
   const o=options, e=escapeHTML, abort=new AbortController(), q=s=>host.querySelector(s);
   const externalDiscussion=host.parentElement?.querySelector('#discussion');
@@ -204,7 +204,7 @@ export function mountWatchPlayer(host, options) {
     if(keepPosition&&video.currentTime>0)resume=video.currentTime;save();const version=++generation;resetMedia();captionChoice='';started=false;selected=index;
     const source=sources[index];if(!source)return;renderOptions();
     sourceFailed=false;attempted.add(sourceId(source));
-    if(!isAnimeFireSource(source)){failure('A fonte de vídeo não pertence ao AnimeFire.');return;}
+    if(!isPlayerSource(source)){failure('A fonte de vídeo não é compatível com o player.');return;}
     const badge=q('.watch-direct-label');badge.textContent='▶ Player próprio';badge.title='Reprodução direta sem anúncios inseridos pelo AnimeDragon.';
     watchdog.start();
     note('Abrindo episódio','Conectando ao vídeo…');status.textContent='';q('[data-play]').disabled=false;

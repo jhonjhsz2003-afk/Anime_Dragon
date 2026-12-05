@@ -13,5 +13,5 @@ test('bounded cache shares in-flight requests, expires and never caches a failur
 
 test('provider addresses remain private configuration and arbitrary URLs cannot be selected',async()=>{
  const r=await worker.fetch(new Request('https://test/api/playback/providers'),{},{}),body=await r.text();
- assert.deepEqual(JSON.parse(body).providers.map(p=>p.id),['animefire']);
+ assert.deepEqual(JSON.parse(body).providers.map(p=>p.id),['primary']);
 });

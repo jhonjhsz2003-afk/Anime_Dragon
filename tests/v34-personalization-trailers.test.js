@@ -31,9 +31,10 @@ test('v34: editor substitui sticker sem salvar primeiro e mantÃ©m a aba atual'
  assert.match(css,/\.header-username \.name-letters/);
 });
 
-test('v34: polÃ­tica nÃ£o habilita iframes ou scripts de vÃ­deo de terceiros',()=>{
+test('v34: política permite somente os domínios controlados usados pelos trailers',()=>{
  const csp=contentSecurityPolicy();
- assert.match(csp,/frame-src 'self'/);
- assert.doesNotMatch(csp,/youtube/i);
+ assert.match(csp,/frame-src 'self' https:\/\/www\.youtube-nocookie\.com/);
+ assert.match(csp,/script-src 'self' https:\/\/www\.youtube\.com/);
+ assert.doesNotMatch(csp,/frame-src[^;]*\*/);
  assert.doesNotMatch(read('web/_headers'),/youtube/i);
 });

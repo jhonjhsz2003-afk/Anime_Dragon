@@ -64,12 +64,20 @@ test('a bounded response can retain usable dates while slow details finish in th
 test('complete discovery outages produce a retryable error instead of an invented calendar',async()=>{
  await assert.rejects(getReleases({now,discover:async()=>{throw Error('Offline');},detail:async()=>null}),error=>error.status===503&&/lançamentos/.test(error.message));
 });
-test('the public Worker route validates anime, reuses the TMDB cache and keeps future seasons with zero episodes',async t=>{
- const current=releaseToday(),dateAt=days=>new Date(Date.parse(current+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
- const records=new Map([[909001,anime(909001,{first_air_date:dateAt(3)})],[909002,anime(909002,{seasons:[{season_number:2,air_date:dateAt(2),episode_count:0}]})],[909003,anime(909003,{next_episode_to_air:{air_date:dateAt(1),season_number:1,episode_number:13}})]]),calls=[];
- t.mock.method(globalThis,'fetch',async url=>{const address=new URL(url);calls.push(address);assert.equal(address.hostname,'api.themoviedb.org');if(address.pathname.includes('/discover/'))return Response.json({results:[...records.values(),{...anime(909004,{first_air_date:dateAt(1)}),genres:[{id:28}]}],page:1,total_pages:1});return Response.json(records.get(Number(address.pathname.split('/').at(-1))));});
- const env={TMDB_API_KEY:'releases-public-route-test'},request=new Request('https://catalog.test/api/catalog/releases?page=1');
- const preview=await worker.fetch(new Request(request.url+'&summary=1'),env,{}),summary=await preview.json();assert.equal(preview.status,200);assert.equal(summary.summary,true);assert.deepEqual(summary.items.map(entry=>entry.kind),['series']);assert.match(preview.headers.get('Cache-Control'),/s-maxage=15/);assert.equal(calls.length,2);
- const response=await worker.fetch(request,env,{}),data=await response.json();assert.equal(response.status,200);assert.match(response.headers.get('Cache-Control'),/public/);assert.equal(data.asOf,current);assert.deepEqual(data.items.map(entry=>entry.kind),['episode','season','series']);assert.equal(data.items[1].season_number,2);assert.equal(data.items[1].episode_number,null);
- assert.ok(data.items.every(entry=>entry.air_date>current));assert.match(response.headers.get('Cache-Control'),/s-maxage=60/);assert.equal(calls.length,5);await worker.fetch(request,env,{});assert.equal(calls.length,5);
+test('the public Worker route returns release data from the current catalog source',async t=>{
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async input=>{
+  const address=new URL(input);calls.push(address.pathname);
+  if(address.pathname==='/home')return Response.json({data:{hero:{items:[{id:'release_anime'}]}}});
+  if(address.pathname==='/anime/release_anime')return Response.json({data:{hero:{id:'release_anime',titles:{BR:'Anime de lançamento',next_air:{date:'2099-01-01'}},next_air:{date:'2099-01-01'}},seasons:[{number:1,first_episode_number:1}],episodes:[{id:'release_episode',season:1,number:12,title:'Episódio 12'}]}});
+  return new Response('',{status:404});
+ });
+ const response=await worker.fetch(new Request('https://catalog.test/api/catalog/releases?page=1'),{},{});
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.ok,true);
+ assert.equal(data.items.length,1);
+ assert.equal(data.items[0].anime.title,'Anime de lançamento');
+ assert.equal(data.items[0].episode_number,13);
+ assert.deepEqual(calls,['/home','/anime/release_anime']);
 });

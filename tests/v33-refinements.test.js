@@ -2,17 +2,17 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {isAnimeFireSource} from '../web/js/sources.js';
+import {isPlayerSource} from '../web/js/sources.js';
 import {validateIdentity} from '../server/profile-identity.js';
 import {localStickerPaths} from '../server/local-media-index.js';
 import worker from '../worker.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('v33: player valida a fonte direta do AnimeFire e rejeita hosts externos',()=>{
- const direct={kind:'direct',url:'https://akumast.net/i/token/h.jpg',type:'application/vnd.apple.mpegurl',providerId:'animefire'};
- assert.equal(isAnimeFireSource(direct),true);
- assert.equal(isAnimeFireSource({...direct,url:'https://stream.example/video.m3u8'}),false);
- assert.equal(isAnimeFireSource({...direct,kind:'embed'}),false);
+test('v33: player valida a fonte direta do fonte de catálogo e rejeita hosts externos',()=>{
+ const direct={kind:'direct',url:'https://akumast.net/i/token/h.jpg',type:'application/vnd.apple.mpegurl',providerId:'primary'};
+ assert.equal(isPlayerSource(direct),true);
+ assert.equal(isPlayerSource({...direct,url:'https://stream.example/video.m3u8'}),false);
+ assert.equal(isPlayerSource({...direct,kind:'embed'}),false);
  assert.match(read('web/js/app.js'),/createSourceLoader\(api\)/);
  assert.doesNotMatch(read('web/js/player.js'),/frame\\.setAttribute/);
 });

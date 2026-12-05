@@ -6,13 +6,12 @@ import {providers} from '../server/providers.js';
 import {contentSecurityPolicy} from '../server/media-policy.js';
 const txt=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 
-test('v28: AnimeFire is the only playback provider',()=>{
- assert.deepEqual(providers().map(x=>x.id),['animefire']);
- assert.match(contentSecurityPolicy(),/https:\/\/api\.animefire\.one/);
- assert.match(contentSecurityPolicy(),/https:\/\/akumast\.net/);
- assert.match(txt('web/_headers'),/akumast\.net/);
- assert.match(txt('worker.js'),/animeFirePlayback/);
- assert.match(txt('web/js/sources.js'),/isAnimeFireSource/);
+test('v28: o player usa um único provedor interno',()=>{
+ assert.deepEqual(providers().map(x=>x.id),['primary']);
+ assert.doesNotMatch(contentSecurityPolicy(),/api\.[a-z-]+\.[a-z]{2,}|cdn/i);
+ assert.doesNotMatch(txt('web/_headers'),/api\.[a-z-]+\.[a-z]{2,}|cdn/i);
+ assert.match(txt('worker.js'),/catalogSourcePlayback/);
+ assert.match(txt('web/js/sources.js'),/isPlayerSource/);
 });
 test('v28: future TMDB dates do not disable listed episodes',()=>{
  const app=txt('web/js/app.js'),player=txt('web/js/player.js');
