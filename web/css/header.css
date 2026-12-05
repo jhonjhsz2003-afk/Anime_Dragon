@@ -77,3 +77,11 @@ body.detail-open .site-header.menu-open { background: transparent; border-bottom
   .site-header, .site-header .masthead,
   .site-header .brand img, .site-header .brand strong { transition: none; }
 }
+
+/* Natalino AnimeDragon: personagens transparentes ao lado da marca. */
+.site-header .brand{gap:7px;min-width:max-content}
+.site-header .header-holiday-stickers{display:inline-flex;align-items:center;flex:0 0 auto;height:44px;margin-left:3px}
+.site-header .header-holiday-stickers img{width:32px;height:40px;object-fit:contain;filter:drop-shadow(0 3px 6px #000b);margin-left:-5px}
+.site-header .header-holiday-stickers img:first-child{margin-left:0}
+@media(max-width:1000px){.site-header .header-holiday-stickers{height:36px}.site-header .header-holiday-stickers img{width:25px;height:34px}}
+@media(max-width:760px){.site-header .header-holiday-stickers{height:30px}.site-header .header-holiday-stickers img{width:20px;height:28px;margin-left:-7px}}
