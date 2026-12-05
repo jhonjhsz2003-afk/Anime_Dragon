@@ -57,9 +57,9 @@ export async function database(env) {
 
       const generated=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
 
-      await env.DB.prepare("INSERT OR IGNORE INTO app_config(key,value) VALUES('installation_key',?)").bind(env.AUTH_SECRET || generated).run();
-
-      const row=await env.DB.prepare("SELECT value FROM app_config WHERE key='installation_key'").first();
+      // One atomic upsert returns the existing key or initializes it without
+      // spending a second D1 query during first registration on legacy schemas.
+      const row=await env.DB.prepare("INSERT INTO app_config(key,value) VALUES('installation_key',?) ON CONFLICT(key) DO UPDATE SET value=app_config.value RETURNING value").bind(env.AUTH_SECRET || generated).first();
 
       const secret=env.AUTH_SECRET || row.value;
 
