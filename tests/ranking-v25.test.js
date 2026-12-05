@@ -53,3 +53,21 @@ test('v25: anti-fraude ignora episódios marcados e exige presença espaçada no
  assert.equal(env.DB.sqlite.prepare('SELECT COUNT(*) n FROM leaderboard_daily_activity').get().n,0);
  env.DB.sqlite.close();
 });
+
+test('ranking activity accepts opaque AnimeFire IDs instead of coercing them to numbers', async () => {
+ const {env,request}=make();
+ const register=await request('/api/auth/register',{name:'Otakux2',email:'otakux2@example.com',password:'test-password-only-123',avatar:'/assets/avatars/avatar-2-animated.svg'});
+ assert.equal(register.status,200);
+ const cookie=register.headers.get('Set-Cookie');
+ await request(path,{participate:true},cookie);
+ const started=await request(path+'/activity',{action:'start',animeId:'6ykqUVClUfW',season:1,episode:3},cookie);
+ assert.equal(started.status,200);
+ const payload=await started.json();
+ assert.ok(payload.token);
+ const saved=env.DB.sqlite.prepare('SELECT anime_id,session_key FROM leaderboard_sessions').get();
+ assert.equal(saved.anime_id,'6ykqUVClUfW');
+ assert.equal(saved.session_key,payload.token);
+ const repeated=await(await request(path+'/activity',{action:'start',animeId:'6ykqUVClUfW',season:1,episode:3},cookie)).json();
+ assert.equal(repeated.token,payload.token);
+ env.DB.sqlite.close();
+});

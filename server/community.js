@@ -102,12 +102,12 @@ export async function community(request, env, validateAnime) {
    const member=await env.DB.prepare('SELECT user_id FROM leaderboard_optin WHERE user_id=?').bind(user.id).first();
    if(!member)return json({ok:true,participating:false});
    if(data.action==='start'){
-     const animeId=Number(data.animeId),season=Number(data.season),episode=Number(data.episode);
-     if(!Number.isSafeInteger(animeId)||animeId<1||!Number.isSafeInteger(season)||season<0||season>1000||!Number.isSafeInteger(episode)||episode<1||episode>100000)throw fail(400,'Episódio inválido.');
+     const animeId=String(data.animeId||''),season=Number(data.season),episode=Number(data.episode);
+     if(!/^[A-Za-z0-9_-]{1,80}$/.test(animeId)||!Number.isSafeInteger(season)||season<0||season>1000||!Number.isSafeInteger(episode)||episode<1||episode>100000)throw fail(400,'Episódio inválido.');
      const now=Date.now();
      const prev=await env.DB.prepare('SELECT session_key,anime_id,season,episode,last_ping_at FROM leaderboard_sessions WHERE user_id=?').bind(user.id).first();
      // Repetir a abertura do mesmo episódio não reinicia nem multiplica pontos.
-     if(prev&&Number(prev.anime_id)===animeId&&Number(prev.season)===season&&Number(prev.episode)===episode&&now-Number(prev.last_ping_at)<120000)
+     if(prev&&String(prev.anime_id)===animeId&&Number(prev.season)===season&&Number(prev.episode)===episode&&now-Number(prev.last_ping_at)<120000)
        return json({ok:true,participating:true,token:prev.session_key});
      const token=crypto.randomUUID();
      await env.DB.prepare(`INSERT INTO leaderboard_sessions(user_id,session_key,anime_id,season,episode,started_at,last_ping_at,active_ms)

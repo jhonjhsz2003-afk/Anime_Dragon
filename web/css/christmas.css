@@ -1,6 +1,6 @@
 /* AnimeDragon Christmas theme v44.1 — fundo e mascotes fornecidos pelo usuário. */
 html.christmas-theme{--holiday-red:#b52f42;--holiday-gold:#e6c477;--holiday-blue:#8ccfff}
-html.christmas-theme body{background-color:#050914;background-image:linear-gradient(180deg,rgba(3,8,20,.62),rgba(3,8,20,.84) 55%,rgba(3,8,20,.9)),url('/assets/christmas-background.webp');background-position:center top;background-size:cover;background-repeat:no-repeat;background-attachment:fixed}
+html.christmas-theme body{background-color:#050914;background-image:linear-gradient(180deg,rgba(3,8,20,.62),rgba(3,8,20,.84) 55%,rgba(3,8,20,.9)),url('/assets/christmas-background.webp');background-position:center top;background-size:cover;background-repeat:no-repeat;background-attachment:scroll}
 html.christmas-theme .topbar{border-bottom:1px solid #b58a4c55;box-shadow:0 5px 25px #b52b3a18}
 html.christmas-theme .brand-wordmark .brand-dragon{color:#e9c77b}
 html.christmas-theme .primary{background:linear-gradient(135deg,#b52f42,#8f2338);border-color:#e0a45b}
