@@ -5,7 +5,7 @@ const normalize=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u03
 const validId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(value);
 const safeUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash?u:null}catch{return null}};
 export async function animeFireJson(path,signal){
- const response=await fetch(new URL(path,API),{headers:{Accept:'application/json',Referer:SITE+'/',Origin:SITE,'Accept-Language':'pt-BR,pt;q=0.9,en;q=0.7'},signal,redirect:'error'});
+ const response=await fetch(new URL(path,API),{headers:{Accept:'application/json',Referer:SITE+'/',Origin:SITE,'Accept-Language':'pt-BR,pt;q=0.9,en;q=0.7'},signal,redirect:'manual'});
  if(!response.ok)throw Object.assign(new Error(`AnimeFire HTTP ${response.status}`),{status:response.status===404?404:502});
  return response.json();
 }
