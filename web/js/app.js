@@ -1,4 +1,5 @@
 import {releasesPage,mountReleases,releaseDay} from './releases.js?v=40.0.1';
+import {mangaPageMarkup,mountMangaPage} from './manga.js?v=40.1.0';
 import {warmDragonMedia,localGalleryPage,mountLocalGallery,searchDragonMedia,localAvatarSrc,restoreDragonImages} from './local-media.js?v=32.0.0';
 import {createHeaderScroll} from './header-scroll.js?v=14.1.0';
 import {createAuthSession} from './auth-session.js?v=14.1.0';
@@ -28,7 +29,7 @@ let avatarObjectUrl=null;
 const genres=[['action','Ação e aventura','⚔'],['fantasy','Fantasia','✦'],['isekai','Isekai','⛩'],['magic','Magia','✧'],['light-novel','Light novel','▤'],['shounen','Shounen','炎'],['romance','Romance','♡'],['school','Vida escolar','桜'],['slice-of-life','Slice of life','☕'],['mecha','Mecha','⚙'],['supernatural','Sobrenatural','☾'],['samurai','Samurai','刀'],['sports','Esportes','◉'],['sci-fi','Ficção científica','◇'],['manga','Baseados em mangá','漫'],['comedy','Comédia','☀'],['drama','Drama','◈'],['mystery','Mistério','◌'],['kids','Infantil','✿']];
 const icons={home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',anime:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m10 8 6 4-6 4z"/>',genres:'<path d="m12 3 3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/>',list:'<path d="M19 21 12 17 5 21V4h14z"/>',history:'<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v6l4 2"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',left:'<path d="m14 5-7 7 7 7"/>',right:'<path d="m10 5 7 7-7 7"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',logout:'<path d="M9 3H3v18h6M10 12h11m-5-5 5 5-5 5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 10v7M12 6v1"/>'};
 icons.favorites='<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>';
-icons.library=icons.list;icons.calendar=icons.history;
+icons.library=icons.list;icons.calendar=icons.history;icons.manga='<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/>';
 icons.menu='<path d="M4 6h16M4 12h16M4 18h16"/>';
 icons.shuffle='<path d="m17 3 4 4-4 4m0 2 4 4-4 4M3 7h3c4 0 5 10 9 10h6M3 17h3c4 0 5-10 9-10h6"/>';
 icons.thumbUp='<path d="M7 10v11H3V10zm0 0 5-7c2 0 2 2 1 5h5c2 0 3 1 2 4l-2 7c0 1-1 2-3 2H7"/>';
@@ -44,7 +45,7 @@ const rating=p=>Number(p.vote_average||0)>0?Number(p.vote_average).toFixed(1):'�
 const state={authStatus:'loading',user:null,avatar:defaultAvatar,home:null,items:new Map(),list:[],history:[],prefs:store.get('ad_preferences',{motion:true,economy:false,autoCaptions:false}),details:null,episodes:[],season:1};
 let lastPage=location.hash||'#home',handlingHistory=false;
 let renderVersion=0,modalVersion=0,seasonVersion=0,focusBeforeModal=null,heroTimer=null,watchController=null,searchController=null,discussionController=null,releasesController=null;
-let localGalleryController=null;
+let localGalleryController=null,mangaController=null;
 function stopHeroPreview(){}
 if(state.prefs.captionPreferenceVersion!==1){state.prefs.autoCaptions=false;state.prefs.captionPreferenceVersion=1;store.set('ad_preferences',state.prefs);}
 state.heroIndex=0;state.favorites=[];state.library=[];state.watched=[];state.commentSort='recent';
@@ -164,8 +165,8 @@ let rankingListener=new AbortController();
 
 function layout(inner){
  const {page:current,params}=route(),releases=current==='releases';
- const navs=[['home','Início','#home'],['anime','Animes','#anime'],['calendar','Lançamentos','#releases'],['library','Minha lista','#library']];
- const active=index=>index===2?releases:index===1?current==='anime'&&!releases:current===navs[index][0];
+ const navs=[['home','Início','#home'],['anime','Animes','#anime'],['manga','Mangás','#manga'],['calendar','Lançamentos','#releases'],['library','Minha lista','#library']];
+ const active=index=>index===3?releases:index===1?current==='anime'&&!releases:current===navs[index][0];
  const searchOpen=current==='search';
  return `<div class="shell ${current==='home'?'home-view':''}"><header class="site-header ${searchOpen?'search-open':''}"><div class="masthead"><button class="icon-btn menu-toggle" id="mobile-menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="main-navigation">${icon('menu')}</button>${brand()}<nav class="top-nav" id="main-navigation" aria-label="Navegação principal">${navs.map(([id,name,href],index)=>`<a href="${href}" class="${active(index)?'active':''}" ${active(index)?'aria-current="page"':''}>${icon(id)}<span>${name}</span></a>`).join('')}<details class="header-more"><summary aria-label="Mais opções">${icon('menu')}<span>Explorar</span></summary><div><a href="#genres">${icon('genres')} Gêneros e temas</a><a href="#gifs">${icon('spark')} Galeria de GIFs</a><a href="#calendar">${icon('calendar')} Minha agenda</a><a href="#history">${icon('history')} Histórico</a><a href="#settings">${icon('settings')} Preferências</a></div></details></nav><div class="header-tools"><button class="icon-btn" id="header-surprise" data-surprise type="button" aria-label="Escolher um anime aleatório">${icon('shuffle')}</button><button class="icon-btn" id="header-search-toggle" type="button" aria-label="Buscar anime" aria-expanded="${searchOpen}" aria-controls="header-search">${icon('search')}</button></div><div class="header-account">${accountMarkup()}</div></div><div class="topbar" id="header-search"><form class="search" id="search-form" role="search"><label class="sr-only" for="global-search">Buscar anime</label>${icon('search')}<input id="global-search" type="search" aria-controls="page-content" autocomplete="off" name="q" placeholder="Buscar por nome do anime…" maxlength="120" value="${esc(params.get('q')||'')}"></form><button class="icon-btn" id="header-search-close" type="button" aria-label="Fechar busca">${icon('close')}</button></div></header><main class="main"><div class="content">${current!=='home'?'<button class="page-back" id="page-back">← Voltar</button>':''}<div id="page-content">${inner}</div><footer class="site-footer"><div><a class="footer-brand" href="#home">Anime<span>Dragon</span></a><p>Uma nova história a cada capítulo.</p><small>© ${new Date().getFullYear()} AnimeDragon</small></div><div class="footer-credit"><span>Catálogo atualizado automaticamente</span><small>AnimeDragon v33.0.0</small></div></footer></div></main></div>`;
 }
@@ -229,9 +230,10 @@ function openAccount(login=true){
 function closeAccount(){accountDialog?.close();}
 
 
-async function render(){const authPage=route().page;if(['entrar','cadastro'].includes(authPage)){const destination=/^#(entrar|cadastro)(?:\?|$)/.test(lastPage)?'#home':lastPage;replaceHistoryState(null,destination);lastPage=destination;if(!$('.shell'))void render();openAccount(authPage==='entrar');return}searchController?.destroy();searchController=null;releasesController?.destroy();releasesController=null;localGalleryController?.destroy();localGalleryController=null;if(avatarObjectUrl){URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=null}clearInterval(heroTimer);stopHeroPreview();const version=++renderVersion,{page,params}=route();closeModal();document.title=page==='cadastro'?'Criar conta · AnimeDragon':page==='entrar'?'Entrar · AnimeDragon':'AnimeDragon';let inner;
+async function render(){const authPage=route().page;if(['entrar','cadastro'].includes(authPage)){const destination=/^#(entrar|cadastro)(?:\?|$)/.test(lastPage)?'#home':lastPage;replaceHistoryState(null,destination);lastPage=destination;if(!$('.shell'))void render();openAccount(authPage==='entrar');return}searchController?.destroy();searchController=null;releasesController?.destroy();releasesController=null;localGalleryController?.destroy();localGalleryController=null;mangaController?.destroy();mangaController=null;if(avatarObjectUrl){URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=null}clearInterval(heroTimer);stopHeroPreview();const version=++renderVersion,{page,params}=route();closeModal();document.title=page==='cadastro'?'Criar conta · AnimeDragon':page==='entrar'?'Entrar · AnimeDragon':'AnimeDragon';let inner;
  if(page==='home')inner=state.home?home():skeletons();
  else if(page==='anime'||page==='search')inner=listing(page,params);
+ else if(page==='manga')inner=mangaPageMarkup();
  else if(page==='genres')inner=heading('Escolha seu próximo universo.','Isekai, magia, light novels e muito mais. Encontre sua próxima maratona.')+genreTiles();
  else if(page==='list'||page==='history'||page==='favorites')inner=collection(page);
  else if(page==='library')inner=libraryPage(params);else if(page==='calendar')inner=calendarPage();else if(page==='releases')inner=releasesPage();
@@ -239,6 +241,7 @@ async function render(){const authPage=route().page;if(['entrar','cadastro'].inc
  else{nav('home');return}
  $('#app').innerHTML=layout(inner);bind();window.scrollTo(0,0);
  if(page==='releases')releasesController=mountReleases($('#page-content'),{api,remember,onOpen:event=>openDetails(event.anime.id,event.kind==='episode'?event.season_number:undefined)});
+ if(page==='manga')mangaController=mountMangaPage($('#page-content'),{api,params});
  if(page==='gifs')localGalleryController=mountLocalGallery($('#page-content'),{user:()=>state.user,onLogin:()=>openAccount(true),onSelect:async path=>{const userId=state.user?.id;if(!userId)throw new Error('Entre para personalizar seu perfil.');const data=await post('/api/profile/avatar/local',{path});if(state.user?.id!==userId)throw new Error('Entre novamente para salvar sua escolha.');authSession.accept({...state.user,avatar:data.avatar,avatarFrame:data.avatarFrame});store.set('ad_avatar',data.avatar);toast('Seu novo GIF foi salvo no perfil!');nav('profile?edit=stickers')}});
  if(page==='home'&&params.get('anime')){
   const id=Number(params.get('anime'));if(Number.isInteger(id)&&id>0){writeOverlay({type:'detail',id,season:null},{replace:true,direct:true});void openDetails(id,undefined,null,true);}

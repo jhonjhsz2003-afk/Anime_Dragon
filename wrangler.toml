@@ -20,5 +20,6 @@ crons = ["0 */6 * * *"]
 enabled = true
 
 [vars]
+NEXUS_CLIENT_ID = "anime-dragon"
 # URL publica do DragonGIF v3.0 (outro subdominio Cloudflare). Sem Service Binding: acesso HTTPS entre contas.
 DRAGONGIF_PUBLIC_URL = "https://dragongif-api.jhonjhszgame2003.workers.dev"

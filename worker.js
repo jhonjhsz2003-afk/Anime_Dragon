@@ -6,8 +6,10 @@ import {dragonRouter} from './server/dragongif.js';
 import {contentSecurityPolicy} from './server/media-policy.js';
 import {media} from './server/media.js';
 import {providers} from './server/providers.js';
+import {nexusCatalog} from './server/nexus-catalog.js';
 
 const CATALOG_VERSION='animefire-api-v3-jp';
+const NEXUS_CATALOG_VERSION='nexustoons-catalog-v1';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 async function mapLimit(items,limit,mapper){const output=Array(items.length);let cursor=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(cursor<items.length){const index=cursor++;try{output[index]=await mapper(items[index],index);}catch{output[index]=null;}}}));return output;}
 const validDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
@@ -77,7 +79,7 @@ async function catalog(request){
       if (url.pathname.startsWith('/api/community/')) return await community(request,env,animeDetail);
       if (url.pathname.startsWith('/api/auth/')) return await auth(request,env);
       if (request.method !== 'GET') return json({ok:false,error:'Método não permitido.'},405,{Allow:'GET'});
-      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'40.0.1',catalogVersion:CATALOG_VERSION,catalogSource:'AnimeFire',playbackProviders:providers().map(({id})=>id)});
+      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'40.1.0',catalogVersion:CATALOG_VERSION,catalogSource:'AnimeFire',mangaCatalogSource:'NexusToons',playbackProviders:providers().map(({id})=>id)});
       if(url.pathname==='/api/subtitles')return json({ok:true,available:false,subtitles:[],reason:'As legendas são fornecidas pela fonte de vídeo, quando disponíveis.'});
       if (url.pathname === '/api/playback/providers') return json({ok:true,providers:providers(env).map(({id,name,role})=>({id,name,role}))});
       if (url.pathname === '/api/playback') {
@@ -89,15 +91,16 @@ async function catalog(request){
         const streams=result.streams||[];
         return json({ok:true,available:streams.length>0,streams,providers:[{id:'animefire',name:'AnimeFire',available:streams.length>0,reason:result.reason||''}],reason:streams.length?'':result.reason||'Nenhuma fonte disponível.'});
       }
-      if (!/^\/api\/catalog\//.test(url.pathname)) throw fail(404,'Página não encontrada.');
+      if (!/^\/api\/(?:catalog|nexus)\//.test(url.pathname)) throw fail(404,'Página não encontrada.');
+      const isNexus=url.pathname.startsWith('/api/nexus/');
       const cache=globalThis.caches?.default;
-      const cacheUrl=new URL(url);cacheUrl.searchParams.set('_catalogVersion',CATALOG_VERSION);
+      const cacheUrl=new URL(url);cacheUrl.searchParams.set(isNexus?'_nexusCatalogVersion':'_catalogVersion',isNexus?NEXUS_CATALOG_VERSION:CATALOG_VERSION);
       const key=new Request(cacheUrl.toString(),{method:'GET'});
       const hit=cache?await cache.match(key):null;
       if (hit) return hit;
-      const data=await catalog(request,env,ctx);
+      const data=isNexus?await nexusCatalog(request,env):await catalog(request,env,ctx);
       const homeRequest=url.pathname==='/api/catalog/home';
-      const response=json(data,200,{'Cache-Control':data.summary?'public, max-age=15, s-maxage=15':homeRequest?'public, max-age=30, s-maxage=120':'public, max-age=60, s-maxage=60'});
+      const response=json(data,200,{'Cache-Control':isNexus?'public, max-age=30, s-maxage=60':data.summary?'public, max-age=15, s-maxage=15':homeRequest?'public, max-age=30, s-maxage=120':'public, max-age=60, s-maxage=60'});
       if (cache) ctx.waitUntil(cache.put(key,response.clone()));
       return response;
     } catch(e) {
