@@ -1,5 +1,5 @@
-import {releasesPage,mountReleases,releaseDay} from './releases.js?v=41.1.0';
-import {mangaPageMarkup,mountMangaPage} from './manga.js?v=41.1.0';
+import {releasesPage,mountReleases,releaseDay} from './releases.js?v=41.2.0';
+import {mangaPageMarkup,mountMangaPage} from './manga.js?v=41.2.0';
 import {warmDragonMedia,localGalleryPage,mountLocalGallery,searchDragonMedia,localAvatarSrc,restoreDragonImages} from './local-media.js?v=32.0.0';
 import {createHeaderScroll} from './header-scroll.js?v=14.1.0';
 import {createAuthSession} from './auth-session.js?v=14.1.0';
