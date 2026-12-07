@@ -33,7 +33,7 @@ export function mountMangaPage(root,{api,params=new URLSearchParams()}={}){
  if(!root||typeof api!=='function')return{destroy(){}};
  const grid=$('#manga-grid',root),message=$('#manga-status-message',root),more=$('#manga-more',root),detail=$('#manga-detail',root),total=$('#manga-total',root);if(!grid)return{destroy(){}};
  const state={page:1,restorePage:1,total:0,totalPages:1,items:[],type:params.get('tipo')||'',status:params.get('status')||'',genre:params.get('genero')||'',since:'',date:params.get('periodo')||'',minScore:params.get('nota')||'',order:params.get('ordem')||'atualizadas',query:params.get('busca')||'',adult:params.get('adulto')||'',loading:false,readChapters:new Set(),chapterSequence:[],chapterPage:1,chapterTotalPages:1};
- let timer=null,dead=false;
+ let timer=null,dead=false,readerKeyCleanup=null;
  const queryFor=(order=state.order,page=1,size=24)=>{const p={pagina:page,por_pagina:size,ordem:order,busca:state.query,tipo:state.type,status:state.status,genero:state.genre,atualizadas_desde:state.since,adulto:state.adult};return new URLSearchParams(Object.entries(p).filter(([,v])=>v!==''))};
  const routeToWork=id=>{const base=routeHash(state);history.replaceState(history.state||{},'',base);location.hash=routeHash(state,id)};
  const routeToReader=(obra,id)=>{try{sessionStorage.setItem(`ad_manga_nav_${obra}`,JSON.stringify({chapters:state.chapterSequence,page:state.chapterPage,totalPages:state.chapterTotalPages,pageSize:30,order:state.chapterOrder||'asc'}))}catch{}location.hash=routeHash(state,obra,id)};
@@ -94,8 +94,7 @@ export function mountMangaPage(root,{api,params=new URLSearchParams()}={}){
     if(!target&&step<0&&nav.page>1){const previous=await api(`/api/nexus/obras/${encodeURIComponent(obraId)}/capitulos?pagina=${nav.page-1}&por_pagina=${nav.pageSize}&ordem=${nav.order==='desc'?'recentes':'antigos'}`),older=previous.capitulos||[];nav.page--;nav.chapters=[...older,...nav.chapters];target=nav.chapters[older.length-1];persistNav()}
     if(target)location.hash=routeHash(state,obraId,target.id);else chapterStatus.textContent=direction>0?'Este é o capítulo mais recente disponível.':'Este é o primeiro capítulo disponível.';
    };
-   $('#manga-reader-prev',detail).onclick=()=>void adjacent(-1).catch(error=>chapterStatus.textContent=error.message);
-   $('#manga-reader-next',detail).onclick=()=>void adjacent(1).catch(error=>chapterStatus.textContent=error.message);
+   const previousButton=$('#manga-reader-prev',detail),nextButton=$('#manga-reader-next',detail),onReaderKeydown=event=>{if(!detail.isConnected||detail.hidden||!detail.querySelector('.manga-reader-toolbar'))return;if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;const target=event.target;if(target instanceof HTMLElement&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName)))return;if(event.key==='ArrowLeft'){event.preventDefault();if(!previousButton.disabled)void adjacent(-1).catch(error=>chapterStatus.textContent=error.message)}else if(event.key==='ArrowRight'){event.preventDefault();if(!nextButton.disabled)void adjacent(1).catch(error=>chapterStatus.textContent=error.message)}};document.addEventListener('keydown',onReaderKeydown);readerKeyCleanup=()=>document.removeEventListener('keydown',onReaderKeydown);previousButton.onclick=()=>void adjacent(-1).catch(error=>chapterStatus.textContent=error.message);nextButton.onclick=()=>void adjacent(1).catch(error=>chapterStatus.textContent=error.message);
    const index=nav.chapters.findIndex(chapter=>String(chapter.id)===String(chapterId));if((nav.order==='desc'?index===nav.chapters.length-1:index<=0)&&nav.page<=1)$('#manga-reader-prev',detail).disabled=true;if((nav.order==='desc'?index<=0:index===nav.chapters.length-1)&&nav.page>=nav.totalPages)$('#manga-reader-next',detail).disabled=true;
    detail.scrollIntoView({behavior:'instant',block:'start'});
   }catch(error){if(dead)return;detail.innerHTML=`<div class="manga-load-error">${esc((error.message||'Não foi possível carregar este capítulo.').replace(/NexusToons|Nexus/gi,'biblioteca'))}</div>`}
@@ -103,5 +102,5 @@ export function mountMangaPage(root,{api,params=new URLSearchParams()}={}){
 
  void loadGenres();syncTypeShortcuts();
  if(params.get('leitor'))void openReader(params.get('leitor'),params.get('obra')||'');else if(params.get('obra'))void openDetail(params.get('obra'));else{void renderHome();void load(true)}
- return{destroy(){dead=true;clearTimeout(timer)}};
+ return{destroy(){dead=true;clearTimeout(timer);readerKeyCleanup?.()}};
 }
