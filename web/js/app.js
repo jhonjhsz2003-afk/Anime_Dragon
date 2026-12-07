@@ -492,6 +492,10 @@ async function openPlayer(episode,fromHistory=false,episodeId=''){
   onActivity:()=>state.user?post(`/api/community/${p.id}`,{action:'activity',season,episode}):Promise.resolve(),
   onEnded:()=>state.user?post(`/api/community/${p.id}`,{action:'progress',season,episode,watched:true}):Promise.resolve()
  });
+ // A abertura do player vem de um clique do leitor; use essa ativação do navegador
+ // para entrar em tela cheia sem exigir um segundo clique no botão de expandir.
+ const playerScreen=$('#playback-body .watch-screen');
+ if(playerScreen?.requestFullscreen){try{const fullscreenRequest=playerScreen.requestFullscreen({navigationUI:'hide'});fullscreenRequest?.catch(()=>{});}catch{}}
  void mountCommunity(p.id,{season,episode});
  startRankingPresence(String(p.id),Number(season),Number(episode));
 }
