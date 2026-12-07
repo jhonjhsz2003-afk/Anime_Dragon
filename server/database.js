@@ -164,6 +164,10 @@ export const schema = [
 
  `CREATE TABLE IF NOT EXISTS anime_reactions(user_id TEXT NOT NULL,anime_id TEXT NOT NULL,value INTEGER NOT NULL CHECK(value IN (-1,1)),updated_at TEXT NOT NULL,PRIMARY KEY(user_id,anime_id))`,
 
+ `CREATE TABLE IF NOT EXISTS manga_user_state(user_id TEXT NOT NULL,obra_id TEXT NOT NULL,favorite INTEGER NOT NULL DEFAULT 0,reading INTEGER NOT NULL DEFAULT 0,reaction INTEGER NOT NULL DEFAULT 0 CHECK(reaction IN (-1,0,1)),first_read_at TEXT,last_read_at TEXT,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,obra_id))`,
+
+ `CREATE INDEX IF NOT EXISTS manga_user_state_by_obra ON manga_user_state(obra_id)`,
+
  `CREATE INDEX IF NOT EXISTS anime_reactions_by_anime ON anime_reactions(anime_id)`,
 
  `CREATE TABLE IF NOT EXISTS anime_comments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,anime_id TEXT NOT NULL,season INTEGER,episode INTEGER,parent_id TEXT,body TEXT NOT NULL,spoiler INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)`,

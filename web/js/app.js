@@ -1,5 +1,5 @@
-import {releasesPage,mountReleases,releaseDay} from './releases.js?v=40.3.0';
-import {mangaPageMarkup,mountMangaPage} from './manga.js?v=40.3.0';
+import {releasesPage,mountReleases,releaseDay} from './releases.js?v=40.4.0';
+import {mangaPageMarkup,mountMangaPage} from './manga.js?v=40.4.0';
 import {warmDragonMedia,localGalleryPage,mountLocalGallery,searchDragonMedia,localAvatarSrc,restoreDragonImages} from './local-media.js?v=32.0.0';
 import {createHeaderScroll} from './header-scroll.js?v=14.1.0';
 import {createAuthSession} from './auth-session.js?v=14.1.0';
@@ -73,11 +73,11 @@ function remember(items){items.forEach(p=>state.items.set(String(p.id),p))}
 function toast(message,type='ok'){const el=document.createElement('div');el.className=`toast ${type}`;el.textContent=message;$('#toast-root').append(el);setTimeout(()=>el.remove(),4000)}
 async function api(path,options={}){
  options.signal?.throwIfAborted?.();
- const get=!options.method||options.method==='GET',shared=get&&!options.signal,cached=path.startsWith('/api/community')?null:cache.get(path)||catalogMemory.get(path);
+ const get=!options.method||options.method==='GET',volatile=path.startsWith('/api/community')||path.startsWith('/api/manga/social/'),shared=get&&!options.signal&&!volatile,cached=volatile?null:cache.get(path)||catalogMemory.get(path);
  if(get&&cached&&cached.expires>Date.now())return cached.data;
  if(shared&&pending.has(path))return pending.get(path);
  const timeout=AbortSignal.timeout(path.startsWith('/api/playback')?20000:15000),signal=options.signal?AbortSignal.any([options.signal,timeout]):timeout;
- const promise=(async()=>{const response=await fetch(path,{credentials:'same-origin',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers},signal});const data=await response.json().catch(()=>({ok:false,error:'Resposta inválida do servidor.'}));if(!response.ok||data.ok===false)throw new Error(data.error||'Não foi possível concluir. Tente novamente.');if(get&&!path.startsWith('/api/auth')&&!path.startsWith('/api/playback')&&!path.startsWith('/api/community')){if(cache.size>100)cache.delete(cache.keys().next().value);const expires=Date.now()+(path==='/api/catalog/home'?(data.partial?15000:45000):path.startsWith('/api/catalog/releases')?(data.partial||data.summary?15000:60000):/\/season\/\d+$/.test(path.split('?')[0])?60000:300000);cache.set(path,{data,expires});catalogMemory.put(path,data,expires)}return data})();
+ const promise=(async()=>{const response=await fetch(path,{credentials:'same-origin',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers},signal});const data=await response.json().catch(()=>({ok:false,error:'Resposta inválida do servidor.'}));if(!response.ok||data.ok===false)throw new Error(data.error||'Não foi possível concluir. Tente novamente.');if(get&&!path.startsWith('/api/auth')&&!path.startsWith('/api/playback')&&!path.startsWith('/api/community')&&!path.startsWith('/api/manga/social/')){if(cache.size>100)cache.delete(cache.keys().next().value);const expires=Date.now()+(path==='/api/catalog/home'?(data.partial?15000:45000):path.startsWith('/api/catalog/releases')?(data.partial||data.summary?15000:60000):/\/season\/\d+$/.test(path.split('?')[0])?60000:300000);cache.set(path,{data,expires});catalogMemory.put(path,data,expires)}return data})();
  if(shared)pending.set(path,promise);try{return await promise}finally{if(shared&&pending.get(path)===promise)pending.delete(path)}
 }
 const loadPlayback=createSourceLoader(api);
