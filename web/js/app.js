@@ -7,7 +7,7 @@ import {mountDiscussion} from './discussion.js?v=38.0.0';
 import {bindLiveSearch,rankSearchResults} from './live-search.js?v=11.0.0';
 import {preferredCaptionLocale} from './caption-language.js?v=9.6.1';
 import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.2.0';
-import { mountWatchPlayer } from './player.js?v=40.0.1';
+import { mountWatchPlayer } from './player.js?v=41.6.0';
 import {createSourceLoader} from './sources.js?v=40.0.1';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];

@@ -274,6 +274,74 @@
 .reduce-motion .watch-big-play, .reduce-motion .watch-icon { transition: none; }
 .reduce-motion .watch-loader { animation: none; }
 
+/* v24: cinema player with full-height picture and compact controls over the video. */
+.modal.watch-modal { padding-bottom: 0; }
+.watch-screen { height: min(100dvh, 1080px); }
+.watch-heading {
+  align-items: flex-start;
+  gap: clamp(12px, 1.8vw, 26px);
+  padding: clamp(16px, 2.2vw, 34px) clamp(18px, 3.2vw, 62px) 72px;
+  background: linear-gradient(180deg, #030509eF 0%, #030509a8 54%, transparent 100%);
+}
+.watch-heading-copy { flex: 1 1 auto; min-width: 0; }
+.watch-heading h2 {
+  color: #22c6f4;
+  font-size: clamp(21px, 2vw, 36px);
+  line-height: 1.18;
+  text-shadow: 0 2px 18px #0008;
+}
+.watch-heading p { margin-top: 6px; color: #e2e6ee; font-weight: 600; text-shadow: 0 1px 8px #000; }
+.watch-heading .watch-close {
+  width: 42px; height: 42px; margin: -3px 0 0 -10px;
+  border-radius: 50%; background: #07090db3;
+}
+.watch-top-actions { display: flex; align-items: center; gap: clamp(5px, .75vw, 12px); pointer-events: auto; }
+.watch-top-actions .watch-icon { background: #080a0db0; }
+.watch-top-actions .watch-icon:hover { background: #ffffff22; }
+.watch-top-actions .watch-volume-group { padding: 0 8px; border-radius: 999px; background: #080a0db0; }
+.watch-top-actions .watch-volume { width: 68px; flex-basis: 68px; }
+.watch-top-actions .watch-pill {
+  min-height: 36px; padding: 8px 12px; border-color: #ffffff28;
+  background: #080a0db0; backdrop-filter: blur(12px); font-size: 11px;
+}
+.watch-top-actions .watch-pill:disabled { display: none; }
+.watch-controls { padding: 78px clamp(18px, 3.2vw, 62px) 19px; }
+.watch-control-row { gap: 12px; }
+.watch-control-row [data-next] { min-height: 40px; padding-inline: 17px; }
+.watch-session-bar { padding-top: 12px; padding-bottom: 12px; }
+.watch-direct-label { opacity: .72; }
+.watch-screen.is-external-embed .watch-top-actions { display: none; }
+@media (max-width: 760px) {
+  .watch-screen { height: 100dvh; min-height: 0; }
+  .watch-heading { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 7px 10px; padding: 14px 14px 74px; }
+  .watch-heading .watch-close { width: 34px; height: 34px; min-width: 34px; margin: 0; }
+  .watch-heading-copy { align-self: center; }
+  .watch-heading h2 { font-size: clamp(16px, 4.6vw, 21px); }
+  .watch-heading p { margin-top: 4px; font-size: 11px; }
+  .watch-top-actions { grid-column: 1 / -1; justify-content: flex-end; gap: 5px; }
+  .watch-top-actions .watch-icon { width: 34px; min-width: 34px; height: 34px; }
+  .watch-top-actions .watch-pill { width: 38px; min-width: 38px; height: 34px; min-height: 34px; padding: 7px; overflow: hidden; gap: 0; font-size: 0; }
+  .watch-top-actions .watch-pill svg { width: 17px; height: 17px; flex: 0 0 auto; }
+  .watch-top-actions .watch-volume-group { padding-inline: 3px; gap: 0; }
+  .watch-top-actions .watch-volume { width: 43px; flex-basis: 43px; }
+  .watch-controls { padding: 64px 14px 13px; }
+  .watch-control-row { gap: 5px; }
+  .watch-control-row [data-next] { min-height: 35px; padding: 7px 10px; font-size: 10px; }
+  .watch-time { font-size: 10px; }
+}
+@media (max-width: 390px) {
+  .watch-top-actions .watch-volume-group { padding: 0; background: transparent; }
+  .watch-top-actions .watch-volume { display: none; }
+  .watch-control-row { gap: 3px; }
+  .watch-control-row [data-next] { padding-inline: 8px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .watch-screen { height: 100dvh; min-height: 0; }
+  .watch-heading { padding-top: 10px; padding-bottom: 55px; }
+  .watch-heading p { margin-top: 3px; font-size: 11px; }
+  .watch-controls { padding-top: 56px; padding-bottom: 9px; }
+}
+
 /* Identificação da reprodução direta: sem frames de serviços publicitários. */
 .watch-direct-label{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .65rem;border:1px solid rgba(69,219,182,.25);border-radius:999px;color:#98ead9;background:rgba(28,84,75,.16);font-size:.78rem;font-weight:650;white-space:nowrap;}
 @media(max-width:520px){.watch-direct-label{font-size:.68rem;padding:.3rem .48rem;}}
