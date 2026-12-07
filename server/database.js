@@ -168,6 +168,14 @@ export const schema = [
 
  `CREATE INDEX IF NOT EXISTS manga_user_state_by_obra ON manga_user_state(obra_id)`,
 
+ `CREATE TABLE IF NOT EXISTS manga_read_chapters(user_id TEXT NOT NULL,obra_id TEXT NOT NULL,chapter_id TEXT NOT NULL,read_at TEXT NOT NULL,PRIMARY KEY(user_id,obra_id,chapter_id))`,
+
+ `CREATE INDEX IF NOT EXISTS manga_read_chapters_by_work ON manga_read_chapters(obra_id,user_id)`,
+
+ `CREATE TABLE IF NOT EXISTS manga_comments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,obra_id TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL)`,
+
+ `CREATE INDEX IF NOT EXISTS manga_comments_by_work ON manga_comments(obra_id,created_at DESC)`,
+
  `CREATE INDEX IF NOT EXISTS anime_reactions_by_anime ON anime_reactions(anime_id)`,
 
  `CREATE TABLE IF NOT EXISTS anime_comments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,anime_id TEXT NOT NULL,season INTEGER,episode INTEGER,parent_id TEXT,body TEXT NOT NULL,spoiler INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)`,

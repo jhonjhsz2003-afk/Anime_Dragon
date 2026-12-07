@@ -54,17 +54,19 @@ export async function community(request, env, validateAnime) {
 
    if(!owner&&target.visibility!=='public')return json({ok:true,private:true,owner:false,profile});
 
-   const [items,activity,progress]=await Promise.all([
+   const [items,activity,progress,mangaItems]=await Promise.all([
 
      env.DB.prepare('SELECT anime_id,kind FROM anime_library WHERE user_id=? ORDER BY created_at DESC LIMIT 500').bind(target.id).all(),
 
      env.DB.prepare('SELECT anime_id,season,episode,updated_at FROM playback_activity WHERE user_id=? ORDER BY updated_at DESC LIMIT 50').bind(target.id).all(),
 
-     env.DB.prepare('SELECT anime_id,COUNT(*) episodes FROM episode_progress WHERE user_id=? AND watched=1 GROUP BY anime_id').bind(target.id).all()
+     env.DB.prepare('SELECT anime_id,COUNT(*) episodes FROM episode_progress WHERE user_id=? AND watched=1 GROUP BY anime_id').bind(target.id).all(),
+
+     env.DB.prepare('SELECT s.obra_id,s.favorite,s.reading,s.reaction,s.first_read_at,s.last_read_at,(SELECT COUNT(*) FROM manga_read_chapters r WHERE r.user_id=s.user_id AND r.obra_id=s.obra_id) read_chapters FROM manga_user_state s WHERE s.user_id=? AND (s.favorite=1 OR s.reading=1 OR s.first_read_at IS NOT NULL OR EXISTS(SELECT 1 FROM manga_read_chapters r WHERE r.user_id=s.user_id AND r.obra_id=s.obra_id)) ORDER BY s.updated_at DESC LIMIT 200').bind(target.id).all()
 
    ]);
 
-   return json({ok:true,private:false,owner,profile:{...profile,bio:target.bio||''},items:items.results,activity:activity.results,progress:progress.results});
+   return json({ok:true,private:false,owner,profile:{...profile,bio:target.bio||''},items:items.results,activity:activity.results,progress:progress.results,mangaItems:mangaItems.results});
 
  }
 
