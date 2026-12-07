@@ -1,5 +1,5 @@
 import {releasesPage,mountReleases,releaseDay} from './releases.js?v=40.0.1';
-import {mangaPageMarkup,mountMangaPage} from './manga.js?v=40.1.0';
+import {mangaPageMarkup,mountMangaPage} from './manga.js?v=40.2.0';
 import {warmDragonMedia,localGalleryPage,mountLocalGallery,searchDragonMedia,localAvatarSrc,restoreDragonImages} from './local-media.js?v=32.0.0';
 import {createHeaderScroll} from './header-scroll.js?v=14.1.0';
 import {createAuthSession} from './auth-session.js?v=14.1.0';
@@ -39,7 +39,7 @@ icons.spark='<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[n]||icons.anime}</svg>`;
 const fallback='/assets/poster-placeholder.svg';
 const validAnimeId=id=>/^[A-Za-z0-9_-]{1,80}$/.test(String(id||''));
-const img=(path,size='w342')=>/^\/assets\/demo\/[a-z0-9-]+\.svg$/.test(path||'')?path:/^https:\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)\/[\w./-]+$/.test(path||'')?path:/^\/[\w.\/-]+$/.test(path||'')?`https://image.tmdb.org/t/p/${size}${path}`:fallback;
+const img=(path,size='w342')=>{if(/^\/assets\/demo\/[a-z0-9-]+\.svg$/.test(path||''))return path;const full=String(path||'').match(/^https:\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)\/([\w.\/-]+)$/);if(full)return `https://image.tmdb.org/t/p/${size}/${full[1]}`;return /^\/[\w.\/-]+$/.test(path||'')?`https://image.tmdb.org/t/p/${size}${path}`:fallback};
 const year=p=>p.first_air_date?.slice(0,4)||'—';
 const rating=p=>Number(p.vote_average||0)>0?Number(p.vote_average).toFixed(1):'—';
 const state={authStatus:'loading',user:null,avatar:defaultAvatar,home:null,items:new Map(),list:[],history:[],prefs:store.get('ad_preferences',{motion:true,economy:false,autoCaptions:false}),details:null,episodes:[],season:1};
@@ -87,8 +87,8 @@ document.addEventListener('visibilitychange',()=>document.documentElement.classL
 function applyPrefs(){document.documentElement.classList.toggle('reduce-motion',!state.prefs.motion);document.documentElement.classList.toggle('data-saver',!!state.prefs.economy)}
 function imageTag(p,{size='w500',eager=false,cls='poster'}={}){
  const economy=state.prefs.economy,small=size==='w185',width=economy?'w185':size;
- const variants=small?[185,342,500]:[342,500,780];
- const sizes=small?'80px':'(max-width: 600px) calc((100vw - 44px) / 2), (max-width: 1000px) 240px, 260px';
+ const variants=small?[185,342]:[185,342,500];
+ const sizes=small?'80px':'(max-width: 600px) 174px, (max-width: 1000px) 190px, 220px';
  return `<img class="${cls}" src="${img(p.poster_path,width)}" ${p.poster_path&&!economy?`srcset="${variants.map(n=>`${img(p.poster_path,'w'+n)} ${n}w`).join(', ')}" sizes="${sizes}"`:''} width="500" height="750" loading="${eager?'eager':'lazy'}" decoding="async" ${eager?'fetchpriority="high"':''} alt="${esc(p.title)}">`;
 }
 function card(p){return `<button type="button" class="card" data-id="${p.id}" aria-label="Ver ${esc(p.title)}"><div class="poster-wrap">${imageTag(p)}<span class="card-score">★ ${rating(p)}</span><span class="card-play">▶</span>${p.last_episode_to_air?.air_date?`<span class="release-tag">EP. ${p.last_episode_to_air.episode_number} · ${esc(p.last_episode_to_air.air_date.slice(5).split('-').reverse().join('/'))}</span>`:''}</div><div class="card-body"><div class="card-title">${esc(p.title)}</div><div class="card-sub">${year(p)} <span>•</span> Anime</div></div></button>`}
