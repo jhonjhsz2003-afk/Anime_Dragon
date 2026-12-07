@@ -7,7 +7,7 @@ export function releaseDay(now=new Date()){
  return ['year','month','day'].map(type=>parts.find(part=>part.type===type).value).join('-');
 }
 const prettyDate=value=>new Intl.DateTimeFormat('pt-BR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
-const image=(path,size)=>/^\/assets\/demo\/[a-z0-9-]+\.svg$/.test(path||'')?path:/^\/[\w./-]+$/.test(path||'')?`https://image.tmdb.org/t/p/${size}${path}`:'/assets/poster-placeholder.svg';
+const image=(path,size)=>{if(/^\/assets\/demo\/[a-z0-9-]+\.svg$/.test(path||''))return path;const full=String(path||'').match(/^https:\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)\/([\w.\/-]+)$/);if(full)return `https://image.tmdb.org/t/p/${size}/${full[1]}`;return /^\/[\w.\/-]+$/.test(path||'')?`https://image.tmdb.org/t/p/${size}${path}`:'/assets/poster-placeholder.svg'};
 const eventNumber=event=>{
  const season=Number.isInteger(event.season_number)?event.season_number:null,episode=Number.isInteger(event.episode_number)?event.episode_number:null;
  if(event.kind==='season'&&season!==null)return `${season===0?'Especial':`Temporada ${season}`}${episode!==null?` · EP.${episode}`:''}`;

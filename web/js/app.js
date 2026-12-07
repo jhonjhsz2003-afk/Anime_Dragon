@@ -1,5 +1,5 @@
-import {releasesPage,mountReleases,releaseDay} from './releases.js?v=40.0.1';
-import {mangaPageMarkup,mountMangaPage} from './manga.js?v=40.2.0';
+import {releasesPage,mountReleases,releaseDay} from './releases.js?v=40.3.0';
+import {mangaPageMarkup,mountMangaPage} from './manga.js?v=40.3.0';
 import {warmDragonMedia,localGalleryPage,mountLocalGallery,searchDragonMedia,localAvatarSrc,restoreDragonImages} from './local-media.js?v=32.0.0';
 import {createHeaderScroll} from './header-scroll.js?v=14.1.0';
 import {createAuthSession} from './auth-session.js?v=14.1.0';
@@ -543,7 +543,7 @@ async function loadRemoteCollection(page,version){
  try{const d=await api('/api/community/collections');if(version!==renderVersion)return;state.library=d.items;
  const selected=page==='library'?(route().params.get('kind')||'watching'):page==='calendar'?'watching':page==='favorites'?'favorite':'watchlater';
  const ids=[...new Set(d.items.filter(x=>selected==='all'||x.kind===selected).map(x=>x.anime_id))];const items=[];let failures=0;
- for(let i=0;i<ids.length;i+=4){const part=await Promise.allSettled(ids.slice(i,i+4).map(async id=>(page!=='calendar'&&state.items.get(String(id)))||(await api(`/api/catalog/tv/${encodeURIComponent(id)}`)).item));if(version!==renderVersion)return;part.forEach(x=>x.status==='fulfilled'?items.push(x.value):failures++);}
+ for(let i=0;i<ids.length;i+=8){const part=await Promise.allSettled(ids.slice(i,i+8).map(async id=>(page!=='calendar'&&state.items.get(String(id)))||(await api(`/api/catalog/tv/${encodeURIComponent(id)}`)).item));if(version!==renderVersion)return;part.forEach(x=>x.status==='fulfilled'?items.push(x.value):failures++);}
  remember(items);if(version!==renderVersion)return;
  if(page==='calendar'){target.innerHTML=calendarItems(items);bindCards();return;}
  const display=()=>{const q=($('#library-search')?.value||'').toLocaleLowerCase('pt-BR');const sort=$('#library-sort')?.value;let visible=items.filter(p=>p.title.toLocaleLowerCase('pt-BR').includes(q));if(sort==='title')visible.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));if(sort==='rating')visible.sort((a,b)=>b.vote_average-a.vote_average);
