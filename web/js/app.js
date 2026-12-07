@@ -6,7 +6,7 @@ import {createAuthSession} from './auth-session.js?v=14.1.0';
 import {mountDiscussion} from './discussion.js?v=38.0.0';
 import {bindLiveSearch,rankSearchResults} from './live-search.js?v=11.0.0';
 import {preferredCaptionLocale} from './caption-language.js?v=9.6.1';
-import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.1.0';
+import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.2.0';
 import { mountWatchPlayer } from './player.js?v=40.0.1';
 import {createSourceLoader} from './sources.js?v=40.0.1';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
@@ -86,9 +86,9 @@ const post=(path,data)=>api(path,{method:'POST',body:JSON.stringify(data)});
 document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('document-hidden',document.hidden));
 function applyPrefs(){document.documentElement.classList.toggle('reduce-motion',!state.prefs.motion);document.documentElement.classList.toggle('data-saver',!!state.prefs.economy)}
 function imageTag(p,{size='w500',eager=false,cls='poster'}={}){
- const economy=state.prefs.economy,small=size==='w185',width=economy?'w185':size;
- const variants=small?[185,342]:[185,342,500];
- const sizes=small?'80px':'(max-width: 600px) 174px, (max-width: 1000px) 190px, 220px';
+ const economy=state.prefs.economy,small=size==='w185',width=economy?'w185':size==='w500'?'w780':size;
+ const variants=small?[185,342]:[342,500,780];
+ const sizes=small?'80px':'(max-width: 600px) 174px, (max-width: 1000px) 190px, (max-width: 1500px) 220px, 280px';
  return `<img class="${cls}" src="${img(p.poster_path,width)}" ${p.poster_path&&!economy?`srcset="${variants.map(n=>`${img(p.poster_path,'w'+n)} ${n}w`).join(', ')}" sizes="${sizes}"`:''} width="500" height="750" loading="${eager?'eager':'lazy'}" decoding="async" ${eager?'fetchpriority="high"':''} alt="${esc(p.title)}">`;
 }
 function card(p){return `<button type="button" class="card" data-id="${p.id}" aria-label="Ver ${esc(p.title)}"><div class="poster-wrap">${imageTag(p)}<span class="card-score">★ ${rating(p)}</span><span class="card-play">▶</span>${p.last_episode_to_air?.air_date?`<span class="release-tag">EP. ${p.last_episode_to_air.episode_number} · ${esc(p.last_episode_to_air.air_date.slice(5).split('-').reverse().join('/'))}</span>`:''}</div><div class="card-body"><div class="card-title">${esc(p.title)}</div><div class="card-sub">${year(p)} <span>•</span> Anime</div></div></button>`}
