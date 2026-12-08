@@ -8,7 +8,8 @@ const DEFAULT_CONFIG=Object.freeze({backgroundAsset:'/assets/fundo-natal.jpg',ba
 const PLACEMENTS=new Set(['global','header','hero','updated','popular','top','recent','content','footer']);
 const assetId=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/i.test(value);
 const staticAsset=value=>typeof value==='string'&&/^\/assets\/(?!profile-media\/)[a-z0-9_./-]+\.(?:png|jpe?g|webp|gif)$/i.test(value)&&!value.split('/').some(part=>part==='.'||part==='..');
-const assetRef=value=>assetId(value)||staticAsset(value);
+const gitStickerAsset=value=>typeof value==='string'&&/^\/api\/site\/git-stickers\/[A-Za-z0-9_-]{8,240}\/[a-f0-9]{40}$/i.test(value);
+const assetRef=value=>assetId(value)||staticAsset(value)||gitStickerAsset(value);
 const color=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
 const bounded=(value,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(value))?Number(value):min));
 const defaults=()=>({...DEFAULT_CONFIG,stickers:[]});
@@ -49,6 +50,21 @@ async function adminApi(request,env){
   const history=await env.DB.prepare('SELECT minute,online_sessions onlineSessions,registered_total registeredTotal FROM site_traffic_minute WHERE minute>=? ORDER BY minute').bind(minute-59).all();
   return json({ok:true,asOf:new Date(now).toISOString(),onlineSessions:live,activeAccounts:Number(counts?.active)||0,totalAccounts:total,registrations:(registrations.results||[]).map(row=>({day:row.day,total:Number(row.total)||0})),traffic:(history.results||[])});
  }
+ if(path==='/api/admin/git-stickers'){
+  if(request.method!=='GET')throw fail(405,'Método não permitido.');
+  const cache=globalThis.caches?.default,cacheKey=new Request(`${url.origin}/__cache/anime-dragon-git-stickers-main-v1`),refresh=url.searchParams.get('refresh')==='1';
+  if(refresh)await throttle(env,`admin-git-stickers:${user.id}`,8);
+  if(!refresh&&cache){const hit=await cache.match(cacheKey);if(hit)return new Response(hit.body,{headers:{...Object.fromEntries(hit.headers),'Cache-Control':'private, no-store','X-Sticker-Source':'github-cache'}})}
+  try{
+   const response=await fetch('https://api.github.com/repos/jhonjhsz2003-afk/AnimeDragon/contents/personagems?ref=main',{headers:{Accept:'application/vnd.github+json','User-Agent':'AnimeDragon-admin-sticker-library'},signal:AbortSignal.timeout(9000)});
+   if(!response.ok)throw fail(502,'O GitHub não respondeu ao atualizar a biblioteca.');
+   const files=await response.json();if(!Array.isArray(files))throw fail(502,'A pasta de figurinhas do GitHub não retornou uma lista válida.');
+   const assets=files.filter(item=>item?.type==='file'&&typeof item.name==='string'&&/\.(?:png|jpe?g|webp|gif|jfif)$/i.test(item.name)&&typeof item.sha==='string'&&/^[a-f0-9]{40}$/i.test(item.sha)&&Number(item.size)<=10000000&&!/[\\/\u0000-\u001f]/.test(item.name)&&!item.name.includes('..')).map(item=>({name:item.name,sha:item.sha,size:Number(item.size)||0,url:`/api/site/git-stickers/${base64Url(item.name)}/${item.sha}`})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+   const result=json(assets,200,{'Cache-Control':'private, no-store','X-Sticker-Source':'github'});
+   if(cache)await cache.put(cacheKey,new Response(JSON.stringify(assets),{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=60','X-Content-Type-Options':'nosniff'}}));
+   return result;
+  }catch(error){if(cache){const stale=await cache.match(cacheKey);if(stale)return new Response(stale.body,{headers:{...Object.fromEntries(stale.headers),'Cache-Control':'private, no-store','X-Sticker-Source':'github-stale'}})}throw error.status?error:fail(502,'Não foi possível consultar as figurinhas do GitHub agora. Tente atualizar novamente em instantes.')}
+ }
  if(path==='/api/admin/site/config'){
   if(request.method==='GET'){const [config,assets]=await Promise.all([readConfig(env.DB),env.DB.prepare('SELECT id,name,mime,created_at createdAt FROM site_assets ORDER BY created_at DESC LIMIT 50').all()]);return json({ok:true,config,assets:assets.results||[]})}
   if(request.method!=='PUT')throw fail(405,'Método não permitido.');if(request.headers.get('Origin')!==url.origin)throw fail(403,'Origem inválida.');
@@ -71,14 +87,33 @@ async function adminApi(request,env){
  throw fail(404,'Área administrativa não encontrada.');
 }
 async function publicApi(request,env){
- env=await database(env);const path=new URL(request.url).pathname;
+ const path=new URL(request.url).pathname;
  if(path==='/api/site/config'){
-  if(request.method!=='GET')throw fail(405,'Método não permitido.');const config=await readConfig(env.DB);return json({ok:true,config},200,{'Cache-Control':'public, max-age=30, s-maxage=30'});
+  if(request.method!=='GET')throw fail(405,'Método não permitido.');env=await database(env);const config=await readConfig(env.DB);return json({ok:true,config},200,{'Cache-Control':'public, max-age=30, s-maxage=30'});
  }
+ const gitImage=path.match(/^\/api\/site\/git-stickers\/([A-Za-z0-9_-]{8,240})\/([a-f0-9]{40})$/i);
+ if(gitImage){
+  if(request.method!=='GET')throw fail(405,'Método não permitido.');let name;
+  try{const encoded=gitImage[1].replace(/-/g,'+').replace(/_/g,'/'),bytes=Uint8Array.from(atob(encoded),char=>char.charCodeAt(0));name=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw fail(400,'Figurinha inválida.')}
+  if(!name||name.length>240||name.includes('..')||/[\\/\u0000-\u001f]/.test(name)||!/\.(?:png|jpe?g|webp|gif|jfif)$/i.test(name))throw fail(400,'Figurinha inválida.');
+  const upstream=`https://raw.githubusercontent.com/jhonjhsz2003-afk/AnimeDragon/main/personagems/${encodeURIComponent(name)}`;
+  let response;try{response=await fetch(upstream,{headers:{Accept:'image/*'},signal:AbortSignal.timeout(10000)})}catch{throw fail(502,'A imagem da figurinha não está disponível no GitHub.')}
+  if(!response.ok)throw fail(404,'A figurinha não foi encontrada no GitHub. Atualize a biblioteca.');
+  const declared=Number(response.headers.get('Content-Length'));if(declared>10000000)throw fail(413,'A figurinha ultrapassa o limite de 10 MB.');
+  const reader=response.body?.getReader();if(!reader)throw fail(502,'O GitHub retornou uma imagem vazia.');const chunks=[];let length=0;
+  while(true){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>10000000){await reader.cancel();throw fail(413,'A figurinha ultrapassa o limite de 10 MB.')}chunks.push(value)}
+  const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
+  const header=new TextEncoder().encode(`blob ${bytes.length}\0`),blob=new Uint8Array(header.length+bytes.length);blob.set(header);blob.set(bytes,header.length);const digest=new Uint8Array(await crypto.subtle.digest('SHA-1',blob));
+  const blobSha=[...digest].map(value=>value.toString(16).padStart(2,'0')).join('');if(blobSha.toLowerCase()!==gitImage[2].toLowerCase())throw fail(409,'A figurinha mudou no GitHub. Atualize a biblioteca para carregar a versão nova.');
+  const mime=imageType(bytes);if(!mime)throw fail(415,'O arquivo do GitHub não é uma imagem PNG, JPG, WebP ou GIF válida.');
+  return new Response(bytes,{headers:{'Content-Type':mime,'Content-Length':String(bytes.length),'Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; sandbox"}});
+ }
+ env=await database(env);
  const match=path.match(/^\/api\/site\/assets\/([a-f0-9-]{36})$/i);if(!match)throw fail(404,'Mídia não encontrada.');if(request.method!=='GET')throw fail(405,'Método não permitido.');
  const row=await env.DB.prepare('SELECT mime,data FROM site_assets WHERE id=?').bind(match[1]).first();if(!row)throw fail(404,'Mídia não encontrada.');
  return new Response(row.data,{headers:{'Content-Type':row.mime,'Content-Length':String(row.data.byteLength??row.data.length),'Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Cross-Origin-Resource-Policy':'same-origin'}});
 }
+function base64Url(value){const bytes=new TextEncoder().encode(value);let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 export async function siteAdmin(request,env){const path=new URL(request.url).pathname;if(path.startsWith('/api/admin/'))return adminApi(request,env);return publicApi(request,env)}
 
 let lastPresenceCleanup=0;
