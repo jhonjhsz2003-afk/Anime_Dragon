@@ -1,4 +1,4 @@
-import {siteAssetUrl} from './site-appearance.js?v=41.14.16';
+import {siteAssetUrl} from './site-appearance.js?v=41.14.17';
 const DEFAULT={backgroundAsset:'/assets/fundo-natal.jpg',backgroundColor:'#080808',panelColor:'#131313',accentColor:'#67c8ff',textColor:'#fafafa',overlay:56,stickers:[]};
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const formatBytes=value=>value<1024*1024?`${Math.max(1,Math.round(value/1024))} KB`:`${(value/1024/1024).toFixed(1)} MB`;

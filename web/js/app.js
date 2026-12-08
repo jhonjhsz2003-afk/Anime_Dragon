@@ -10,7 +10,7 @@ import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.2.0
 import { mountWatchPlayer } from './player.js?v=41.9.0';
 import {createSourceLoader} from './sources.js?v=40.0.1';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
-import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.14.16';
+import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.14.17';
 import {loadSiteAppearance} from './site-appearance.js?v=41.14.9';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,7 +29,7 @@ const frameStyle=(frame={})=>{const x=Math.max(0,Math.min(100,Number(frame.x??50
 const AVATAR_HAT_DRAFT_KEY='ad_avatar_hat_draft_v1',AVATAR_HAT_EDIT_KEY='ad_avatar_hat_edit_v1';
 function avatarHatDraft(){try{return JSON.parse(localStorage.getItem(AVATAR_HAT_DRAFT_KEY)||'{}')||{}}catch{return {}}}
 function avatarHatStyle(kind){const values=state.user?.isAdmin?avatarHatDraft()[kind]||{}:{},defaults=kind==='large'?{left:17.7,top:-30.1,width:110,rotation:4}:{left:-11.3,top:-79,width:164,rotation:13};return `--avatar-hat-left:${Number.isFinite(Number(values.left))?values.left:defaults.left}%;--avatar-hat-top:${Number.isFinite(Number(values.top))?values.top:defaults.top}%;--avatar-hat-width:${Number.isFinite(Number(values.width))?values.width:defaults.width}%;--avatar-hat-rotation:${Number.isFinite(Number(values.rotation))?values.rotation:defaults.rotation}deg`}
-function avatarView(src,frame={},cls='avatar',id='',alt=''){const large=cls.split(/\s+/).includes('big-avatar'),kind=large?'large':'small',draftHat=large?'goro-2.png':'goro-1.png';return `<span class="avatar-decoration${large?' avatar-decoration-large':' avatar-decoration-small'}"><span class="avatar-frame ${cls}" ${id?`id="${id}"`:''}><img src="${esc(safeAvatar(src))}" alt="${esc(alt)}" style="${frameStyle(frame)}"></span><img class="avatar-santa-hat avatar-santa-hat-public" src="/assets/personagems/goro-2.png" alt="" aria-hidden="true" loading="lazy"><img class="avatar-santa-hat avatar-santa-hat-draft" src="/assets/personagems/${draftHat}" alt="" aria-hidden="true" loading="lazy" style="${avatarHatStyle(kind)}"></span>`}
+function avatarView(src,frame={},cls='avatar',id='',alt=''){const large=cls.split(/\s+/).includes('big-avatar'),kind=large?'large':'small',draftHat=large?'goro-2.png':'goro-1.png';return `<span class="avatar-decoration${large?' avatar-decoration-large':' avatar-decoration-small'}"><span class="avatar-frame ${cls}" ${id?`id="${id}"`:''}><img src="${esc(safeAvatar(src))}" alt="${esc(alt)}" style="${frameStyle(frame)}"></span><img class="avatar-santa-hat avatar-santa-hat-public" src="/assets/personagems/${draftHat}" alt="" aria-hidden="true" loading="lazy"><img class="avatar-santa-hat avatar-santa-hat-draft" src="/assets/personagems/${draftHat}" alt="" aria-hidden="true" loading="lazy" style="${avatarHatStyle(kind)}"></span>`}
 let avatarHatDrag=null;
 function avatarHatEditEnabled(){return state.user?.isAdmin===true&&localStorage.getItem(AVATAR_HAT_EDIT_KEY)==='1'}
 function syncAvatarHatEditor(){document.body.classList.toggle('avatar-hat-editing',avatarHatEditEnabled())}
