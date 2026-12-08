@@ -10,3 +10,6 @@
 .admin-stage>img{filter:drop-shadow(0 2px 5px #000d);background-color:#f7f7f7;background-image:linear-gradient(45deg,#9ca3af 25%,transparent 25%,transparent 75%,#9ca3af 75%),linear-gradient(45deg,#9ca3af 25%,transparent 25%,transparent 75%,#9ca3af 75%)}.admin-mirror-header{min-height:0!important;padding:4px 10px!important;border:0!important;border-bottom:1px solid #ffffff18!important}
 
 .admin-stage-site>[data-stage-image]{position:absolute;z-index:12;max-width:48%;max-height:88%;padding:5px;box-sizing:content-box;border-radius:8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-drag:none;pointer-events:auto;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 18px #52caff)}.admin-stage-site>[data-stage-image]:active{cursor:grabbing}
+
+/* Mobile home header stays at the top edge, above screen-wide decorations. */
+@media(max-width:720px){.home-view .site-header{position:fixed!important;inset:env(safe-area-inset-top,0px) 0 auto!important;transform:translate3d(0,0,0)!important;margin:0!important;z-index:140!important}.home-view .site-header>.masthead{margin:0 auto!important;padding-top:calc(10px + env(safe-area-inset-top,0px))!important}.home-view .site-header .menu-toggle,.home-view .site-header .brand,.home-view .site-header .header-tools,.home-view .site-header .header-account{align-self:center}}
