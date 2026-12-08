@@ -10,8 +10,8 @@ import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.2.0
 import { mountWatchPlayer } from './player.js?v=41.9.0';
 import {createSourceLoader} from './sources.js?v=40.0.1';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
-import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.13.0';
-import {loadSiteAppearance} from './site-appearance.js?v=41.13.0';
+import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.14.0';
+import {loadSiteAppearance} from './site-appearance.js?v=41.14.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -763,7 +763,8 @@ const authSession=createAuthSession({window,document,
  onStatus:status=>{state.authStatus=status;updateAccount();},
  onChange:(user,meta)=>{const previous=state.user?.id;state.user=user;if(previous!==user?.id){rankingSnapshot=null;rankingSnapshotUntil=0;}state.avatar=user?.avatar||defaultAvatar;if(previous!==user?.id)loadPersonal();updateAccount();if(user){closeAccount();if(['entrar','cadastro'].includes(route().page)){replaceHistoryState(null,'#home');lastPage='#home';}}if(meta.changed&&previous!==user?.id){const discussion=$('#discussion');if(discussion?.dataset.animeId)void mountCommunity(discussion.dataset.animeId,JSON.parse(discussion.dataset.scope||'null'));else if(['profile','library','list','favorites','calendar','history','admin'].includes(route().page))void render();}}
 });
-applyPrefs();loadPersonal();void loadSiteAppearance();render();
+function startPresence(){let visitorId='';try{visitorId=sessionStorage.getItem('ad_presence_v1')||'';if(!/^[a-f0-9-]{36}$/i.test(visitorId)){visitorId=crypto.randomUUID();sessionStorage.setItem('ad_presence_v1',visitorId)}}catch{return}const send=()=>{if(document.hidden)return;fetch('/api/site/presence',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitorId}),keepalive:true}).catch(()=>{})};send();setInterval(send,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)send()},{passive:true})}
+applyPrefs();loadPersonal();void loadSiteAppearance();startPresence();render();
 authSession.start();
 
 

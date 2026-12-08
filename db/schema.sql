@@ -118,6 +118,18 @@ CREATE TABLE IF NOT EXISTS site_assets (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS site_presence (
+  visitor_id TEXT PRIMARY KEY,
+  user_id TEXT,
+  last_seen INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS site_presence_last_seen ON site_presence(last_seen);
+CREATE TABLE IF NOT EXISTS site_traffic_minute (
+  minute INTEGER PRIMARY KEY,
+  online_sessions INTEGER NOT NULL,
+  registered_total INTEGER NOT NULL
+);
+
 
 
 CREATE TABLE IF NOT EXISTS catalog_cache (

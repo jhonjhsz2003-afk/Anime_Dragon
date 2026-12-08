@@ -5,6 +5,7 @@ import {imageType,MAX_AVATAR_BYTES} from './media.js';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 const DEFAULT_CONFIG=Object.freeze({backgroundAsset:'/assets/fundo-natal.jpg',backgroundColor:'#080808',panelColor:'#131313',accentColor:'#67c8ff',textColor:'#fafafa',overlay:56,stickers:[]});
+const PLACEMENTS=new Set(['global','header','hero','updated','popular','top','recent','content','footer']);
 const assetId=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/i.test(value);
 const staticAsset=value=>typeof value==='string'&&/^\/assets\/(?!profile-media\/)[a-z0-9_./-]+\.(?:png|jpe?g|webp|gif)$/i.test(value)&&!value.split('/').some(part=>part==='.'||part==='..');
 const assetRef=value=>assetId(value)||staticAsset(value);
@@ -18,7 +19,7 @@ function validateConfig(input){
  if(stickers.length>12)throw fail(400,'Use no máximo 12 figurinhas por vez.');
  const cleanStickers=stickers.map(item=>{
   if(!item||typeof item!=='object'||!assetRef(item.asset))throw fail(400,'Escolha uma figurinha válida.');
-  return {asset:item.asset,x:Math.round(bounded(item.x,0,100)),y:Math.round(bounded(item.y,0,100)),size:Math.round(bounded(item.size,32,220)),rotation:Math.round(bounded(item.rotation,-45,45))};
+  return {asset:item.asset,placement:PLACEMENTS.has(item.placement)?item.placement:'global',x:Math.round(bounded(item.x,0,100)),y:Math.round(bounded(item.y,0,100)),size:Math.round(bounded(item.size,32,220)),rotation:Math.round(bounded(item.rotation,-45,45))};
  });
  const config={backgroundAsset:input.backgroundAsset===null?null:input.backgroundAsset,backgroundColor:input.backgroundColor,panelColor:input.panelColor,accentColor:input.accentColor,textColor:input.textColor,overlay:Math.round(bounded(input.overlay,0,85)),stickers:cleanStickers};
  if(config.backgroundAsset!==null&&!assetRef(config.backgroundAsset))throw fail(400,'Escolha uma imagem de fundo válida.');
@@ -36,6 +37,18 @@ async function readConfig(db){const row=await db.prepare('SELECT config FROM sit
 async function requireAdmin(request,env){const user=await getUser(request,env);if(!user)throw fail(401,'Entre na sua conta de proprietário para acessar esta área.');if(!env.ADMIN_USER_ID||String(user.id)!==String(env.ADMIN_USER_ID))throw fail(403,'Acesso restrito ao proprietário do site.');return user}
 async function adminApi(request,env){
  env=await database(env);const url=new URL(request.url),user=await requireAdmin(request,env),path=url.pathname;
+ if(path==='/api/admin/analytics'){
+  if(request.method!=='GET')throw fail(405,'Método não permitido.');const now=Date.now(),cutoff=now-120000,minute=Math.floor(now/60000),sinceDate=new Date(now-13*86400000).toISOString().slice(0,10);
+  const [counts,registrations]=await Promise.all([
+   env.DB.prepare('SELECT (SELECT COUNT(*) FROM users) total,(SELECT COUNT(*) FROM site_presence WHERE last_seen>=?) online,(SELECT COUNT(DISTINCT user_id) FROM site_presence WHERE last_seen>=? AND user_id IS NOT NULL) active').bind(cutoff,cutoff).first(),
+   env.DB.prepare('SELECT substr(created_at,1,10) day,COUNT(*) total FROM users WHERE created_at>=? GROUP BY substr(created_at,1,10) ORDER BY day').bind(sinceDate).all()
+  ]);
+  const total=Number(counts?.total)||0,live=Number(counts?.online)||0;
+  await env.DB.prepare('INSERT INTO site_traffic_minute(minute,online_sessions,registered_total) VALUES(?,?,?) ON CONFLICT(minute) DO UPDATE SET online_sessions=excluded.online_sessions,registered_total=excluded.registered_total').bind(minute,live,total).run();
+  await env.DB.prepare('DELETE FROM site_traffic_minute WHERE minute<?').bind(minute-10080).run();
+  const history=await env.DB.prepare('SELECT minute,online_sessions onlineSessions,registered_total registeredTotal FROM site_traffic_minute WHERE minute>=? ORDER BY minute').bind(minute-59).all();
+  return json({ok:true,asOf:new Date(now).toISOString(),onlineSessions:live,activeAccounts:Number(counts?.active)||0,totalAccounts:total,registrations:(registrations.results||[]).map(row=>({day:row.day,total:Number(row.total)||0})),traffic:(history.results||[])});
+ }
  if(path==='/api/admin/site/config'){
   if(request.method==='GET'){const [config,assets]=await Promise.all([readConfig(env.DB),env.DB.prepare('SELECT id,name,mime,created_at createdAt FROM site_assets ORDER BY created_at DESC LIMIT 50').all()]);return json({ok:true,config,assets:assets.results||[]})}
   if(request.method!=='PUT')throw fail(405,'Método não permitido.');if(request.headers.get('Origin')!==url.origin)throw fail(403,'Origem inválida.');
@@ -67,3 +80,14 @@ async function publicApi(request,env){
  return new Response(row.data,{headers:{'Content-Type':row.mime,'Content-Length':String(row.data.byteLength??row.data.length),'Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Cross-Origin-Resource-Policy':'same-origin'}});
 }
 export async function siteAdmin(request,env){const path=new URL(request.url).pathname;if(path.startsWith('/api/admin/'))return adminApi(request,env);return publicApi(request,env)}
+
+let lastPresenceCleanup=0;
+export async function sitePresence(request,env){
+ if(request.method!=='POST')throw fail(405,'Método não permitido.');const url=new URL(request.url);if(request.headers.get('Origin')!==url.origin)throw fail(403,'Origem inválida.');
+ if(!request.headers.get('Content-Type')?.includes('application/json'))throw fail(415,'Formato inválido.');env=await database(env);
+ const raw=await request.text();if(raw.length>1200)throw fail(413,'Solicitação muito grande.');let data;try{data=JSON.parse(raw)}catch{throw fail(400,'Dados inválidos.')}
+ if(!/^[a-f0-9-]{36}$/i.test(String(data?.visitorId||'')))throw fail(400,'Sessão inválida.');
+ const ip=request.headers.get('CF-Connecting-IP')||'unknown';await throttle(env,`site-presence:${ip}`,5000);const now=Date.now();if(now-lastPresenceCleanup>3600000){lastPresenceCleanup=now;await env.DB.prepare('DELETE FROM site_presence WHERE last_seen<?').bind(now-86400000).run()}const user=await getUser(request,env);
+ await env.DB.prepare('INSERT INTO site_presence(visitor_id,user_id,last_seen) VALUES(?,?,?) ON CONFLICT(visitor_id) DO UPDATE SET user_id=excluded.user_id,last_seen=excluded.last_seen WHERE site_presence.last_seen<?').bind(data.visitorId,user?.id||null,now,now-10000).run();
+ return json({ok:true,expiresIn:90});
+}

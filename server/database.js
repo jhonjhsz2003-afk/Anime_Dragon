@@ -122,6 +122,9 @@ export const schema = [
  `CREATE TABLE IF NOT EXISTS profile_media(user_id TEXT PRIMARY KEY,mime TEXT NOT NULL,data TEXT NOT NULL,x REAL NOT NULL DEFAULT 50,y REAL NOT NULL DEFAULT 50,zoom REAL NOT NULL DEFAULT 100)`,
  `CREATE TABLE IF NOT EXISTS site_settings(id INTEGER PRIMARY KEY CHECK(id=1),config TEXT NOT NULL,updated_at TEXT NOT NULL)`,
  `CREATE TABLE IF NOT EXISTS site_assets(id TEXT PRIMARY KEY,name TEXT NOT NULL,mime TEXT NOT NULL,data BLOB NOT NULL,created_at TEXT NOT NULL)`,
+ `CREATE TABLE IF NOT EXISTS site_presence(visitor_id TEXT PRIMARY KEY,user_id TEXT,last_seen INTEGER NOT NULL)`,
+ `CREATE INDEX IF NOT EXISTS site_presence_last_seen ON site_presence(last_seen)`,
+ `CREATE TABLE IF NOT EXISTS site_traffic_minute(minute INTEGER PRIMARY KEY,online_sessions INTEGER NOT NULL,registered_total INTEGER NOT NULL)`,
 
  `CREATE TABLE IF NOT EXISTS user_appearance(user_id TEXT PRIMARY KEY,name_color TEXT NOT NULL DEFAULT 'ice' CHECK(name_color IN ('ice','blue','cyan','green','gold','orange','pink','violet')))`,
 
