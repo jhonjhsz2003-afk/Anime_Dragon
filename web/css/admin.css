@@ -16,4 +16,4 @@
 
 
 /* Santa hat gently overlaps every avatar while staying outside the circular photo mask. */
-.avatar-decoration{position:relative;display:inline-flex;flex:0 0 auto;line-height:0;vertical-align:middle;isolation:isolate;overflow:visible}.avatar-decoration>.avatar-frame{display:block!important;margin:0!important;flex:none}.avatar-decoration>.avatar-santa-hat{position:absolute!important;z-index:8;left:-10%;top:-51%;display:block;width:120%;height:auto;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none;user-select:none;filter:drop-shadow(0 2px 2px #0009)}
+.avatar-decoration{position:relative;display:inline-flex;flex:0 0 auto;line-height:0;vertical-align:middle;isolation:isolate;overflow:visible}.avatar-decoration>.avatar-frame{display:block!important;margin:0!important;flex:none}.avatar-decoration>.avatar-santa-hat{position:absolute!important;z-index:8;left:9%;top:-45%;display:block;width:82%;height:auto;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none;user-select:none;filter:drop-shadow(0 2px 2px #0009)}
