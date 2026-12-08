@@ -9,7 +9,7 @@ import {providers} from './server/providers.js';
 import {nexusCatalog} from './server/nexus-catalog.js';
 import {mangaSocial} from './server/manga-social.js';
 
-const CATALOG_VERSION='animefire-api-v3-jp-covers-v1';
+const CATALOG_VERSION='animefire-api-v3-jp-related-v1';
 const NEXUS_CATALOG_VERSION='manga-reader-social-v5';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 async function mapLimit(items,limit,mapper){const output=Array(items.length);let cursor=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(cursor<items.length){const index=cursor++;try{output[index]=await mapper(items[index],index);}catch{output[index]=null;}}}));return output;}
@@ -58,7 +58,7 @@ async function catalog(request){
  const season=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/season\/(\d{1,4})$/);
  if(season)return {ok:true,season:(await animeFireSeason(season[1],Number(season[2]))).season};
  const similar=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/recommendations$/);
- if(similar){const item=(await animeFireDetail(similar[1])).item;return {ok:true,results:await rows({data:item.recommendations||[]})};}
+ if(similar){const item=(await animeFireDetail(similar[1])).item;return {ok:true,results:await verifyJapaneseCards(item.recommendations||[])};}
  const videos=path.match(/^\/api\/catalog\/tv\/([A-Za-z0-9_-]{1,80})\/videos$/);
  if(videos){const item=(await animeFireDetail(videos[1])).item;return {ok:true,trailer:item.animefire?.trailer?{url:item.animefire.trailer,source:'animefire'}:null};}
  throw fail(404,'Página não encontrada.');
@@ -81,7 +81,7 @@ async function catalog(request){
       if (url.pathname.startsWith('/api/manga/social/')) return await mangaSocial(request,env);
       if (url.pathname.startsWith('/api/auth/')) return await auth(request,env);
       if (request.method !== 'GET') return json({ok:false,error:'Método não permitido.'},405,{Allow:'GET'});
-      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'41.9.0',catalogVersion:CATALOG_VERSION,catalogSource:'AnimeFire',playbackProviders:providers().map(({id})=>id)});
+      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'41.10.0',catalogVersion:CATALOG_VERSION,catalogSource:'AnimeFire',playbackProviders:providers().map(({id})=>id)});
       if(url.pathname==='/api/subtitles')return json({ok:true,available:false,subtitles:[],reason:'As legendas são fornecidas pela fonte de vídeo, quando disponíveis.'});
       if (url.pathname === '/api/playback/providers') return json({ok:true,providers:providers(env).map(({id,name,role})=>({id,name,role}))});
       if (url.pathname === '/api/playback') {
