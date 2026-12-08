@@ -8,7 +8,7 @@ const DEFAULT_CONFIG=Object.freeze({backgroundAsset:'/assets/fundo-natal.jpg',ba
 const PLACEMENTS=new Set(['global','header','hero','updated','popular','top','recent','content','footer']);
 const assetId=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/i.test(value);
 const staticAsset=value=>typeof value==='string'&&/^\/assets\/(?!profile-media\/)[a-z0-9_./-]+\.(?:png|jpe?g|webp|gif)$/i.test(value)&&!value.split('/').some(part=>part==='.'||part==='..');
-const gitStickerAsset=value=>typeof value==='string'&&/^\/api\/site\/git-stickers\/[A-Za-z0-9_-]{8,240}\/[a-f0-9]{40}$/i.test(value);
+const gitStickerAsset=value=>typeof value==='string'&&/^\/api\/site\/git-stickers(?:-commit)?\/[A-Za-z0-9_-]{8,240}\/[a-f0-9]{40}$/i.test(value);
 const assetRef=value=>assetId(value)||staticAsset(value)||gitStickerAsset(value);
 const color=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
 const bounded=(value,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(value))?Number(value):min));
@@ -56,10 +56,17 @@ async function adminApi(request,env){
   if(refresh)await throttle(env,`admin-git-stickers:${user.id}`,8);
   if(!refresh&&cache){const hit=await cache.match(cacheKey);if(hit)return new Response(hit.body,{headers:{...Object.fromEntries(hit.headers),'Cache-Control':'private, no-store','X-Sticker-Source':'github-cache'}})}
   try{
-   const response=await fetch('https://api.github.com/repos/jhonjhsz2003-afk/AnimeDragon/contents/personagems?ref=main',{headers:{Accept:'application/vnd.github+json','User-Agent':'AnimeDragon-admin-sticker-library'},signal:AbortSignal.timeout(9000)});
-   if(!response.ok)throw fail(502,'O GitHub não respondeu ao atualizar a biblioteca.');
-   const files=await response.json();if(!Array.isArray(files))throw fail(502,'A pasta de figurinhas do GitHub não retornou uma lista válida.');
-   const assets=files.filter(item=>item?.type==='file'&&typeof item.name==='string'&&/\.(?:png|jpe?g|webp|gif|jfif)$/i.test(item.name)&&typeof item.sha==='string'&&/^[a-f0-9]{40}$/i.test(item.sha)&&Number(item.size)<=10000000&&!/[\\/\u0000-\u001f]/.test(item.name)&&!item.name.includes('..')).map(item=>({name:item.name,sha:item.sha,size:Number(item.size)||0,url:`/api/site/git-stickers/${base64Url(item.name)}/${item.sha}`})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+   let files,commitRef=null;
+   let response;try{response=await fetch('https://api.github.com/repos/jhonjhsz2003-afk/AnimeDragon/contents/personagems?ref=main',{headers:{Accept:'application/vnd.github+json','User-Agent':'AnimeDragon-admin-sticker-library'},signal:AbortSignal.timeout(9000)})}catch{}
+   if(response?.ok){files=await response.json();if(!Array.isArray(files))throw fail(502,'A pasta de figurinhas do GitHub não retornou uma lista válida.')}
+   else{
+    const page=await fetch('https://github.com/jhonjhsz2003-afk/AnimeDragon/tree/main/personagems',{headers:{Accept:'text/html','User-Agent':'Mozilla/5.0 AnimeDragon sticker-library'},signal:AbortSignal.timeout(9000)});
+    if(!page.ok)throw fail(502,'O GitHub não respondeu ao atualizar a biblioteca.');
+    const html=await page.text(),embedded=html.match(/<script type="application\/json" data-target="react-app\.embeddedData">([\s\S]*?)<\/script>/),payload=embedded?JSON.parse(embedded[1])?.payload?.codeViewTreeRoute:null,items=payload?.tree?.items,oid=payload?.refInfo?.currentOid;
+    if(!Array.isArray(items)||!/^[a-f0-9]{40}$/i.test(String(oid||'')))throw fail(502,'Não foi possível ler a pasta de figurinhas do GitHub.');
+    commitRef=oid;files=items.map(item=>({type:item.contentType==='file'?'file':'dir',name:item.name,sha:oid,size:0}));
+   }
+   const assets=files.filter(item=>item?.type==='file'&&typeof item.name==='string'&&/\.(?:png|jpe?g|webp|gif|jfif)$/i.test(item.name)&&typeof item.sha==='string'&&/^[a-f0-9]{40}$/i.test(item.sha)&&(!item.size||Number(item.size)<=10000000)&&!/[\\/\u0000-\u001f]/.test(item.name)&&!item.name.includes('..')).map(item=>({name:item.name,sha:item.sha,size:Number(item.size)||0,url:`/api/site/git-stickers${commitRef?'-commit':''}/${base64Url(item.name)}/${item.sha}`})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
    const result=json(assets,200,{'Cache-Control':'private, no-store','X-Sticker-Source':'github'});
    if(cache)await cache.put(cacheKey,new Response(JSON.stringify(assets),{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=60','X-Content-Type-Options':'nosniff'}}));
    return result;
@@ -91,12 +98,12 @@ async function publicApi(request,env){
  if(path==='/api/site/config'){
   if(request.method!=='GET')throw fail(405,'Método não permitido.');env=await database(env);const config=await readConfig(env.DB);return json({ok:true,config},200,{'Cache-Control':'public, max-age=30, s-maxage=30'});
  }
- const gitImage=path.match(/^\/api\/site\/git-stickers\/([A-Za-z0-9_-]{8,240})\/([a-f0-9]{40})$/i);
+ const gitImage=path.match(/^\/api\/site\/git-stickers(-commit)?\/([A-Za-z0-9_-]{8,240})\/([a-f0-9]{40})$/i);
  if(gitImage){
   if(request.method!=='GET')throw fail(405,'Método não permitido.');let name;
-  try{const encoded=gitImage[1].replace(/-/g,'+').replace(/_/g,'/'),bytes=Uint8Array.from(atob(encoded),char=>char.charCodeAt(0));name=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw fail(400,'Figurinha inválida.')}
+  try{const encoded=gitImage[2].replace(/-/g,'+').replace(/_/g,'/'),bytes=Uint8Array.from(atob(encoded),char=>char.charCodeAt(0));name=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw fail(400,'Figurinha inválida.')}
   if(!name||name.length>240||name.includes('..')||/[\\/\u0000-\u001f]/.test(name)||!/\.(?:png|jpe?g|webp|gif|jfif)$/i.test(name))throw fail(400,'Figurinha inválida.');
-  const upstream=`https://raw.githubusercontent.com/jhonjhsz2003-afk/AnimeDragon/main/personagems/${encodeURIComponent(name)}`;
+  const isCommit=Boolean(gitImage[1]),revision=isCommit?gitImage[3]:'main',upstream=`https://raw.githubusercontent.com/jhonjhsz2003-afk/AnimeDragon/${revision}/personagems/${encodeURIComponent(name)}`;
   let response;try{response=await fetch(upstream,{headers:{Accept:'image/*'},signal:AbortSignal.timeout(10000)})}catch{throw fail(502,'A imagem da figurinha não está disponível no GitHub.')}
   if(!response.ok)throw fail(404,'A figurinha não foi encontrada no GitHub. Atualize a biblioteca.');
   const declared=Number(response.headers.get('Content-Length'));if(declared>10000000)throw fail(413,'A figurinha ultrapassa o limite de 10 MB.');
@@ -104,7 +111,7 @@ async function publicApi(request,env){
   while(true){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>10000000){await reader.cancel();throw fail(413,'A figurinha ultrapassa o limite de 10 MB.')}chunks.push(value)}
   const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
   const header=new TextEncoder().encode(`blob ${bytes.length}\0`),blob=new Uint8Array(header.length+bytes.length);blob.set(header);blob.set(bytes,header.length);const digest=new Uint8Array(await crypto.subtle.digest('SHA-1',blob));
-  const blobSha=[...digest].map(value=>value.toString(16).padStart(2,'0')).join('');if(blobSha.toLowerCase()!==gitImage[2].toLowerCase())throw fail(409,'A figurinha mudou no GitHub. Atualize a biblioteca para carregar a versão nova.');
+  const blobSha=[...digest].map(value=>value.toString(16).padStart(2,'0')).join('');if(!isCommit&&blobSha.toLowerCase()!==gitImage[3].toLowerCase())throw fail(409,'A figurinha mudou no GitHub. Atualize a biblioteca para carregar a versão nova.');
   const mime=imageType(bytes);if(!mime)throw fail(415,'O arquivo do GitHub não é uma imagem PNG, JPG, WebP ou GIF válida.');
   return new Response(bytes,{headers:{'Content-Type':mime,'Content-Length':String(bytes.length),'Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; sandbox"}});
  }

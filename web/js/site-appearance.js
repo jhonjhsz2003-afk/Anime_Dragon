@@ -1,5 +1,5 @@
 const validColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
-const validAsset=value=>typeof value==='string'&&(/^[a-f0-9-]{36}$/i.test(value)||(/^\/assets\/(?!profile-media\/)[a-z0-9_./-]+\.(?:png|jpe?g|webp|gif)$/i.test(value)&&!value.split('/').some(part=>part==='.'||part==='..'))||/^\/api\/site\/git-stickers\/[A-Za-z0-9_-]{8,240}\/[a-f0-9]{40}$/i.test(value));
+const validAsset=value=>typeof value==='string'&&(/^[a-f0-9-]{36}$/i.test(value)||(/^\/assets\/(?!profile-media\/)[a-z0-9_./-]+\.(?:png|jpe?g|webp|gif)$/i.test(value)&&!value.split('/').some(part=>part==='.'||part==='..'))||/^\/api\/site\/git-stickers(?:-commit)?\/[A-Za-z0-9_-]{8,240}\/[a-f0-9]{40}$/i.test(value));
 export const siteAssetUrl=asset=>/^[a-f0-9-]{36}$/i.test(String(asset||''))?`/api/site/assets/${asset}`:validAsset(asset)?asset:'';
 let current=null,stickerNodes=new Map(),observer=null,stickerFrame=0;
 const safeNumber=(value,min,max,fallback)=>Math.max(min,Math.min(max,Number.isFinite(Number(value))?Number(value):fallback));
