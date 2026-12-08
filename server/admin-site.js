@@ -16,10 +16,10 @@ const defaults=()=>({...DEFAULT_CONFIG,stickers:[]});
 function validateConfig(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw fail(400,'Configuração inválida.');
  const stickers=Array.isArray(input.stickers)?input.stickers:[];
- if(stickers.length>12)throw fail(400,'Use no máximo 12 figurinhas por vez.');
+ if(stickers.length>20)throw fail(400,'Use no máximo 20 figurinhas por vez.');
  const cleanStickers=stickers.map(item=>{
   if(!item||typeof item!=='object'||!assetRef(item.asset))throw fail(400,'Escolha uma figurinha válida.');
-  return {asset:item.asset,placement:PLACEMENTS.has(item.placement)?item.placement:'global',x:Math.round(bounded(item.x,0,100)),y:Math.round(bounded(item.y,0,100)),size:Math.round(bounded(item.size,32,220)),rotation:Math.round(bounded(item.rotation,-45,45))};
+  return {asset:item.asset,placement:PLACEMENTS.has(item.placement)?item.placement:'global',x:Math.round(bounded(item.x,0,100)),y:Math.round(bounded(item.y,0,100)),size:Math.round(bounded(item.size,32,220)),rotation:Math.round(bounded(item.rotation,-360,360)),opacity:Math.round(item.opacity===undefined?100:bounded(item.opacity,0,100)),flipX:item.flipX===true,flipY:item.flipY===true};
  });
  const config={backgroundAsset:input.backgroundAsset===null?null:input.backgroundAsset,backgroundColor:input.backgroundColor,panelColor:input.panelColor,accentColor:input.accentColor,textColor:input.textColor,overlay:Math.round(bounded(input.overlay,0,85)),stickers:cleanStickers};
  if(config.backgroundAsset!==null&&!assetRef(config.backgroundAsset))throw fail(400,'Escolha uma imagem de fundo válida.');

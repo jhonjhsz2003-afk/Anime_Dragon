@@ -10,8 +10,8 @@ import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.2.0
 import { mountWatchPlayer } from './player.js?v=41.9.0';
 import {createSourceLoader} from './sources.js?v=40.0.1';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
-import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.14.0';
-import {loadSiteAppearance} from './site-appearance.js?v=41.14.0';
+import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.14.1';
+import {loadSiteAppearance} from './site-appearance.js?v=41.14.1';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -756,7 +756,7 @@ async function restoreOverlayFromHistory(value){
 window.addEventListener('popstate',event=>{void restoreOverlayFromHistory(event.state?.adOverlay||null)});
 window.addEventListener('hashchange',()=>{lastPage=location.hash||'#home';if(history.state?.adOverlay)replaceHistoryState({...history.state,adOverlay:null});render()});
 let resizeFrame=0;window.addEventListener('resize',()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;$$('.cards').forEach(r=>r.dispatchEvent(new Event('scroll')))});});
-document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&!e.target.dataset.fallback){e.target.dataset.fallback='1';e.target.removeAttribute('srcset');e.target.src=fallback}},true);
+document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&!e.target.matches('[data-stage-image],.site-sticker')&&!e.target.dataset.fallback){e.target.dataset.fallback='1';e.target.removeAttribute('srcset');e.target.src=fallback}},true);
 document.addEventListener('keydown',e=>{const modal=$('#modal-root .modal');if(!modal||e.defaultPrevented||$('.account-dialog[open]'))return;if(e.key==='Escape'&&!document.fullscreenElement){e.preventDefault();closeOverlay()}if(e.key==='Tab'&&modal.classList.contains('watch-modal')){const nodes=$$('button:not([disabled]),a[href],input,textarea,summary,select,video[controls],[tabindex="0"]',modal).filter(el=>!el.closest('[hidden]')&&(!el.getClientRects||el.getClientRects().length>0));const first=nodes[0],last=nodes.at(-1);if(!first){e.preventDefault();return}if(e.shiftKey&&(document.activeElement===first||document.activeElement===modal)){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===modal)){e.preventDefault();first.focus()}}});
 const authSession=createAuthSession({window,document,
  request:async(path,options)=>{const response=await fetch(path,{...options,signal:AbortSignal.any([options.signal,AbortSignal.timeout(15000)])});const data=await response.json();if(!response.ok||data.ok===false)throw Object.assign(new Error(data.error||'Não foi possível consultar sua conta.'),{status:response.status});return data;},
