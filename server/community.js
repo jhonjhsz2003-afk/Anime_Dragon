@@ -237,9 +237,13 @@ export async function community(request, env, validateAnime) {
 
  if(!d||typeof d!=='object'||Array.isArray(d))throw fail(400,'Dados inválidos.');
 
- await throttle(env,`community:${user.id}`,100);
+ const readingAction=d.action==='progress'||d.action==='activity';
+ await throttle(env,readingAction?`community-reading:${user.id}`:`community:${user.id}`,readingAction?2000:100);
 
- await validateAnime(animeId,env);
+ // Progress only changes the signed-in user's own row. The anime has already
+ // been loaded by the client, so do not make every read toggle depend on the
+ // AnimeFire/AniList services being available.
+ if(!readingAction)await validateAnime(animeId,env);
 
  const now=new Date().toISOString();
 

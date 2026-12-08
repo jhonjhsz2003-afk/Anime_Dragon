@@ -26,7 +26,8 @@ export async function mangaSocial(request,env){
  if(request.method!=='POST')throw fail(405,'Método não permitido.');if(!user)throw fail(401,'Entre na sua conta para salvar sua atividade.');
  if(request.headers.get('Origin')!==url.origin)throw fail(403,'Origem inválida.');if(!request.headers.get('Content-Type')?.includes('application/json'))throw fail(415,'Formato inválido.');
  const raw=await request.text();if(raw.length>3000)throw fail(413,'Dados muito longos.');let data;try{data=JSON.parse(raw)}catch{throw fail(400,'Dados inválidos.');}
- await throttle(env,`manga:${user.id}`,100);const now=new Date().toISOString();
+ const readingAction=data.action==='read'||data.action==='chapterRead';
+ await throttle(env,readingAction?`manga-reading:${user.id}`:`manga:${user.id}`,readingAction?2000:100);const now=new Date().toISOString();
  if(data.action==='read'){
   await env.DB.prepare(`INSERT INTO manga_user_state(user_id,obra_id,first_read_at,last_read_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,obra_id) DO UPDATE SET first_read_at=COALESCE(first_read_at,excluded.first_read_at),last_read_at=excluded.last_read_at,updated_at=excluded.updated_at`).bind(user.id,obraId,now,now,now).run();
  }else if(data.action==='chapterRead'){
