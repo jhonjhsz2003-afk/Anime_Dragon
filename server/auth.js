@@ -19,6 +19,7 @@ const digest = async s => hex(await crypto.subtle.digest('SHA-256',enc.encode(s)
 const avatar = a => localAvatar(a) || /^\/assets\/avatars\/avatar-([1-9]|1[0-2])(-animated)?\.svg$/.test(a || '') || /^\/api\/avatar\/[a-zA-Z0-9-]{1,80}\?v=[a-zA-Z0-9-]+$/.test(a||'') ? a : '/assets/avatar-default.svg';
 
 const publicUser = u => ({id:String(u.id),name:u.username,email:u.email,bio:u.bio || '',avatar:avatar(u.avatar_url),visibility:u.visibility||'private',nameColor:u.name_color||'ice',identity:profileIdentity(u),avatarFrame:storedAvatarFrame(u)});
+const sessionUser = (u,env) => ({...publicUser(u),isAdmin:String(u.id)===String(env.ADMIN_USER_ID||'')});
 
 async function hmac(text,secret) {
 
@@ -86,7 +87,7 @@ async function restoreSession(request,env){
     const renewed=await env.DB.prepare(`UPDATE sessions SET expires_at=? WHERE ${env.AUTH_LAYOUT.sessionKey}=? AND expires_at>? AND expires_at<=? RETURNING expires_at`).bind(nextExpiry,await digest(token),now.toISOString(),renewBefore.toISOString()).first();
     if(renewed){expiresAt=renewed.expires_at;headers['Set-Cookie']=cookie(request,token,SESSION_MAX_AGE);}
   }
-  return reply({ok:true,user:publicUser(user),session:{expiresAt}},200,headers);
+  return reply({ok:true,user:sessionUser(user,env),session:{expiresAt}},200,headers);
 }
 
 async function createSession(r,env,u) {
@@ -101,7 +102,7 @@ async function createSession(r,env,u) {
 
   await env.DB.batch(statements);
 
-  return reply({ok:true,user:publicUser(u),session:{expiresAt:expires.toISOString()}},200,{'Set-Cookie':cookie(r,token,SESSION_MAX_AGE),Vary:'Cookie'});
+  return reply({ok:true,user:sessionUser(u,env),session:{expiresAt:expires.toISOString()}},200,{'Set-Cookie':cookie(r,token,SESSION_MAX_AGE),Vary:'Cookie'});
 
 }
 
@@ -141,7 +142,7 @@ export async function auth(request,env) {
 
     await env.DB.prepare('INSERT INTO profile_privacy VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET visibility=excluded.visibility').bind(u.id,data.visibility).run();
 
-    return reply({ok:true,user:publicUser({...u,visibility:data.visibility})});
+    return reply({ok:true,user:sessionUser({...u,visibility:data.visibility},env)});
 
   }
 
@@ -166,7 +167,7 @@ export async function auth(request,env) {
 
     catch(e){if(String(e.message).includes('UNIQUE'))throw error(409,'Esse nome já está em uso.');throw e;}
 
-    return reply({ok:true,user:publicUser({...u,username:name,bio,avatar_url:avatar(u.avatar_url),name_color:nameColor,profile_cover:identity.cover,profile_frame:identity.frame,profile_title:identity.title,profile_stickers:serializeProfileDecorations(identity)})});
+    return reply({ok:true,user:sessionUser({...u,username:name,bio,avatar_url:avatar(u.avatar_url),name_color:nameColor,profile_cover:identity.cover,profile_frame:identity.frame,profile_title:identity.title,profile_stickers:serializeProfileDecorations(identity)},env)});
 
   }
 

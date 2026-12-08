@@ -8,6 +8,7 @@ import {media} from './server/media.js';
 import {providers} from './server/providers.js';
 import {nexusCatalog} from './server/nexus-catalog.js';
 import {mangaSocial} from './server/manga-social.js';
+import {siteAdmin} from './server/admin-site.js';
 
 const CATALOG_VERSION='animefire-api-v3-jp-related-v1';
 const NEXUS_CATALOG_VERSION='manga-reader-social-v5';
@@ -75,13 +76,15 @@ async function catalog(request){
       return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
     }
     try {
+      if(url.pathname==='/api/site/config'||url.pathname.startsWith('/api/site/assets/'))return await siteAdmin(request,env);
+      if(url.pathname.startsWith('/api/admin/'))return await siteAdmin(request,env);
       if (url.pathname.startsWith('/api/dragongif/'))return await dragonRouter(request,env);
       if (url.pathname.startsWith('/api/avatar/')||url.pathname.startsWith('/api/profile/avatar'))return await media(request,env);
       if (url.pathname.startsWith('/api/community/')) return await community(request,env,animeDetail);
       if (url.pathname.startsWith('/api/manga/social/')) return await mangaSocial(request,env);
       if (url.pathname.startsWith('/api/auth/')) return await auth(request,env);
       if (request.method !== 'GET') return json({ok:false,error:'Método não permitido.'},405,{Allow:'GET'});
-      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'41.11.0',catalogVersion:CATALOG_VERSION,catalogSource:'AnimeFire',playbackProviders:providers().map(({id})=>id)});
+      if (url.pathname === '/api/health') return json({ok:true,service:'AnimeDragon',version:'41.12.0',catalogVersion:CATALOG_VERSION,catalogSource:'AnimeFire',playbackProviders:providers().map(({id})=>id)});
       if(url.pathname==='/api/subtitles')return json({ok:true,available:false,subtitles:[],reason:'As legendas são fornecidas pela fonte de vídeo, quando disponíveis.'});
       if (url.pathname === '/api/playback/providers') return json({ok:true,providers:providers(env).map(({id,name,role})=>({id,name,role}))});
       if (url.pathname === '/api/playback') {
