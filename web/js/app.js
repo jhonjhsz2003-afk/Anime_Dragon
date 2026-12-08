@@ -10,8 +10,8 @@ import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.2.0
 import { mountWatchPlayer } from './player.js?v=41.9.0';
 import {createSourceLoader} from './sources.js?v=40.0.1';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
-import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.14.4';
-import {loadSiteAppearance} from './site-appearance.js?v=41.14.4';
+import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.14.5';
+import {loadSiteAppearance} from './site-appearance.js?v=41.14.5';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
