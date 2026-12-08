@@ -341,6 +341,17 @@
   .watch-heading p { margin-top: 3px; font-size: 11px; }
   .watch-controls { padding-top: 56px; padding-bottom: 9px; }
 }
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 900px) {
+  .watch-heading { display: flex; align-items: flex-start; gap: 7px; padding: 9px 12px 52px; }
+  .watch-heading .watch-close { width: 32px; min-width: 32px; height: 32px; }
+  .watch-heading-copy { flex: 1 1 auto; }
+  .watch-heading h2 { font-size: 16px; }
+  .watch-heading p { font-size: 10px; }
+  .watch-top-actions { width: auto; gap: 2px; }
+  .watch-top-actions .watch-icon { width: 32px; min-width: 32px; height: 32px; }
+  .watch-top-actions .watch-pill { width: 34px; min-width: 34px; height: 32px; min-height: 32px; padding: 6px; font-size: 0; }
+  .watch-top-actions .watch-volume { width: 38px; flex-basis: 38px; }
+}
 
 /* Identificação da reprodução direta: sem frames de serviços publicitários. */
 .watch-direct-label{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .65rem;border:1px solid rgba(69,219,182,.25);border-radius:999px;color:#98ead9;background:rgba(28,84,75,.16);font-size:.78rem;font-weight:650;white-space:nowrap;}

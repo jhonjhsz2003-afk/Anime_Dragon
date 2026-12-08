@@ -267,7 +267,15 @@ export function mountWatchPlayer(host, options) {
   on(q('[data-episodes-toggle]'),'click',()=>{const panel=q('#watch-episode-panel'),open=panel.hidden;panel.hidden=!open;q('[data-episodes-toggle]').setAttribute('aria-expanded',String(open));if(open)panel.scrollIntoView?.({behavior:o.reducedMotion?'auto':'smooth',block:'nearest'});});
   on(q('[data-comments]'),'click',()=>{if(typeof o.onComments==='function'){Promise.resolve(o.onComments({season:o.season,episode:o.episode,count:commentCount})).then(()=>{if(!dead)q('[data-comments]').setAttribute('aria-expanded',String(!discussion.hidden));}).catch(()=>{if(!dead)q('[data-community-status]').textContent='Não foi possível abrir os comentários. Tente novamente.';});}else {discussion.hidden=!discussion.hidden;q('[data-comments]').setAttribute('aria-expanded',String(!discussion.hidden));if(!discussion.hidden)discussion.scrollIntoView?.({behavior:o.reducedMotion?'auto':'smooth',block:'start'});}});
   if(q('[data-player-close]'))on(q('[data-player-close]'),'click',()=>o.onClose());
-  on(document,'fullscreenchange',()=>{q('[data-fullscreen]').innerHTML=playerIcon(document.fullscreenElement?'shrink':'fullscreen');q('[data-fullscreen]').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Tela cheia');showControls();});
+  on(document,'fullscreenchange',()=>{
+    const isFullscreen=!!document.fullscreenElement,orientation=window.screen?.orientation;
+    q('[data-fullscreen]').innerHTML=playerIcon(isFullscreen?'shrink':'fullscreen');
+    q('[data-fullscreen]').setAttribute('aria-label',isFullscreen?'Sair da tela cheia':'Tela cheia');
+    if(isFullscreen&&window.matchMedia?.('(pointer: coarse)').matches&&typeof orientation?.lock==='function'){
+      try{Promise.resolve(orientation.lock('landscape')).catch(()=>{});}catch{}
+    }else if(!isFullscreen){try{orientation?.unlock?.()}catch{}}
+    showControls();
+  });
   on(q('[data-play]'),'click',play);on(q('.watch-big-play'),'click',play);on(video,'click',play);
   host.querySelectorAll('[data-skip]').forEach(b=>on(b,'click',()=>skip(Number(b.dataset.skip))));
   on(q('[data-mute]'),'click',()=>{video.muted=!video.muted;});on(q('.watch-volume'),'input',ev=>{video.volume=Number(ev.target.value);video.muted=video.volume===0;});
