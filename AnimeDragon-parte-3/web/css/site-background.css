@@ -1,0 +1,10 @@
+/* Fundo sazonal de Natal, mantido discreto para preservar a leitura. */
+html {
+  min-height: 100%;
+  background: #080808 url('/assets/fundo-natal.jpg') center top / cover fixed no-repeat;
+}
+body {
+  min-height: 100vh;
+  background: linear-gradient(180deg, rgba(4, 8, 16, .42), rgba(4, 8, 16, .60) 58%, rgba(4, 8, 16, .76));
+  background-attachment: fixed;
+}
