@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test tests/animefire.test.js tests/animefire-catalog.test.js tests/releases-recent.test.js tests/v38-live-comments.test.js tests/community-v9.test.js tests/legacy-auth.test.js tests/ranking-v25.test.js tests/profile-identity.test.js tests/profile-stickers-ui.test.js tests/dragongif-direct-browser.test.js tests/dragongif-integration.test.js tests/opening-skip.test.js tests/opening-times.test.js tests/live-search.test.js tests/local-media.test.js tests/navigation96.test.js tests/captions-region.test.js tests/playback-recovery.test.js tests/header-scroll.test.js tests/discussion.test.js",
+    "test": "node --test tests/animefire.test.js tests/animefire-catalog.test.js tests/releases-recent.test.js tests/v38-live-comments.test.js tests/community-v9.test.js tests/legacy-auth.test.js tests/ranking-v25.test.js tests/profile-identity.test.js tests/profile-stickers-ui.test.js tests/dragongif-direct-browser.test.js tests/dragongif-integration.test.js tests/opening-skip.test.js tests/opening-times.test.js tests/live-search.test.js tests/local-media.test.js tests/navigation96.test.js tests/captions-region.test.js tests/playback-recovery.test.js tests/header-scroll.test.js tests/discussion.test.js tests/catalog-player-priority.test.js",
     "db:local": "wrangler d1 execute animedragon-db --local --file=db/schema.sql",
     "db:remote": "wrangler d1 execute animedragon-db --remote --file=db/schema.sql",
     "preview": "node scripts/local.mjs",
