@@ -1,0 +1,54 @@
+
+/* Biblioteca de leitura */
+.manga-page .manga-feature{grid-template-columns:clamp(170px,22%,280px) minmax(0,1fr);min-height:280px;margin-bottom:24px;border-radius:20px;background:radial-gradient(ellipse at 80% 0%,#153a57,#081827 60%,#06101c);border-color:#547d9959}
+.manga-page .manga-feature-art{min-height:280px}
+.manga-page .manga-feature-art img{object-position:center 30%}
+.manga-page .manga-feature-copy{padding:clamp(20px,4vw,54px)}
+.manga-page .manga-feature-copy h1{font-size:clamp(25px,3.2vw,46px);line-height:1.12;letter-spacing:-.035em;margin:10px 0}
+.manga-page .manga-type-shortcuts{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin}
+.manga-page .manga-type-shortcut{flex:none;min-height:38px;padding:8px 15px;font-size:13px;border-radius:999px}
+.manga-page .manga-home-section{margin:22px 0 30px}
+.manga-home-section .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.manga-home-section .section-head h2{font-size:clamp(20px,2vw,28px);margin:0 0 4px;letter-spacing:-.025em}
+.manga-home-section .section-head p{font-size:13px;margin:0;color:#a8bed0}
+.manga-row-controls{display:flex;gap:7px;flex:none}
+.manga-row-controls button,.manga-pagination button{display:grid;place-items:center;min-width:40px;min-height:40px;border:1px solid #54758c66;border-radius:10px;background:#0b1d2d;color:#e1f2ff;cursor:pointer;font:inherit}
+.manga-row-controls button{font-size:25px;line-height:1}
+.manga-row-controls button:hover,.manga-pagination button:hover:not(:disabled){border-color:#54cafa;background:#12364d}
+.manga-home-section .manga-home-cards{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(175px,17%,235px);grid-template-columns:none;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#28506b transparent;padding:3px 2px 12px}
+.manga-home-section .manga-home-card{scroll-snap-align:start;min-width:0;width:100%;border:1px solid #6587a336;border-radius:14px;overflow:hidden;background:#081725;text-align:left;padding:0}
+.manga-home-section .manga-home-card .poster-wrap{width:100%;aspect-ratio:2/3;overflow:hidden}
+.manga-home-section .manga-home-card .poster{width:100%;height:100%;object-fit:cover}
+.manga-home-section .manga-home-card .card-body{padding:11px 12px 13px}
+.manga-home-section .manga-home-card .card-title{font-size:14px;line-height:1.35}
+.manga-home-section .manga-home-card .card-sub{font-size:12px;color:#a5bed0}
+.manga-page .manga-library{scroll-margin-top:85px;margin-top:34px;padding-top:22px;border-top:1px solid #6486a23b}
+.manga-page .manga-library-heading h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.03em}
+.manga-page .manga-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:18px 14px}
+.manga-page .manga-grid .manga-card{min-width:0;overflow:hidden;border:1px solid #6587a344;border-radius:14px;background:#081725;text-align:left;padding:0 0 10px}
+.manga-page .manga-grid .manga-cover{display:block;position:relative;width:100%;aspect-ratio:2/3;overflow:hidden}
+.manga-page .manga-grid .manga-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.manga-page .manga-grid .manga-card-title{font-size:15px;line-height:1.35;margin:10px 11px 4px}
+.manga-page .manga-grid .manga-card-meta{font-size:12px;line-height:1.4;margin:2px 11px;color:#a7bfd0;overflow-wrap:anywhere}
+.manga-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin:24px 0 8px}
+.manga-pagination[hidden]{display:none}
+.manga-pagination button{padding:0 10px;font-size:15px;font-weight:650}
+.manga-pagination button[aria-current=page]{background:#146285;border-color:#5dd4ff;color:white}
+.manga-pagination button:disabled{opacity:.38;cursor:default}
+.manga-page-gap{color:#9db5c8;padding:0 3px}
+.manga-page button:focus-visible,.episode-audio select:focus-visible{outline:2px solid #68d4ff;outline-offset:3px}
+.episode-audio,.episode-audio-label{display:flex;align-items:center;gap:8px;padding:5px 10px;color:#a8c4d8;font-size:12px}
+.episode-audio select{max-width:100%;min-height:32px;border:1px solid #46647c;border-radius:8px;background:#0b1d2d;color:#e2f3ff;padding:4px 8px}
+@media(max-width:700px){
+ .manga-page .manga-feature{grid-template-columns:105px minmax(0,1fr);min-height:200px;border-radius:14px}
+ .manga-page .manga-feature-art{min-height:200px}
+ .manga-page .manga-feature-copy{padding:12px}
+ .manga-page .manga-feature-copy h1{font-size:21px}
+ .manga-home-section .manga-home-cards{grid-auto-columns:clamp(142px,43vw,190px);gap:10px}
+ .manga-page .manga-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+ .manga-page .manga-grid .manga-card-title{font-size:13px;margin:8px 8px 3px}
+ .manga-page .manga-grid .manga-card-meta{font-size:11px;margin:2px 8px}
+ .manga-pagination{gap:5px}
+ .manga-pagination button,.manga-row-controls button{min-width:36px;min-height:38px}
+}
+@media(prefers-reduced-motion:reduce){.manga-home-section .manga-home-cards{scroll-behavior:auto}}

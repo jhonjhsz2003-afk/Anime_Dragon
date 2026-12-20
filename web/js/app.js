@@ -1,5 +1,5 @@
 import {releasesPage,mountReleases,releaseDay} from './releases.js?v=41.4.0';
-import {mangaPageMarkup,mountMangaPage} from './manga.js?v=41.4.0';
+import {mangaPageMarkup,mountMangaPage} from './manga.js?v=41.15.0';
 import {warmDragonMedia,localGalleryPage,mountLocalGallery,searchDragonMedia,localAvatarSrc,restoreDragonImages} from './local-media.js?v=32.0.0';
 import {createHeaderScroll} from './header-scroll.js?v=14.1.0';
 import {createAuthSession} from './auth-session.js?v=14.1.0';
@@ -7,7 +7,7 @@ import {mountDiscussion} from './discussion.js?v=38.0.0';
 import {bindLiveSearch,rankSearchResults} from './live-search.js?v=11.0.0';
 import {preferredCaptionLocale} from './caption-language.js?v=9.6.1';
 import {createCatalogCache,createIntentPreloader} from './navigation.js?v=14.2.0';
-import { mountWatchPlayer } from './player.js?v=41.9.0';
+import { mountWatchPlayer } from './player.js?v=41.15.0';
 import {createSourceLoader} from './sources.js?v=40.0.1';
 import {createAccountDialog} from './account-dialog.js?v=14.1.0';
 import {adminPageMarkup,mountAdminPage} from './admin.js?v=41.14.17';
@@ -454,10 +454,11 @@ function renderEpisodes(options={}){
  const numeric=q.match(/^(?:ep(?:isodio)?\.?\s*)?(\d+)$/)?.[1],episodes=state.episodes.filter(e=>!q||String(e.episode_number)===(numeric||q)||normalize(e.name).includes(q)).sort((a,b)=>(desc?-1:1)*(a.episode_number-b.episode_number)),visible=episodes.slice(0,state.episodeLimit||40),dateFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC'});
  const tile=e=>{const future=e.air_date&&e.air_date>today,watched=watchedNumbers.has(e.episode_number),name=esc(`EP.${e.episode_number} · ${e.name||'Episódio'}`),still=e.still_path||state.details?.backdrop_path;
   const preview=e.thumbnail||still?`<img src="${esc(e.thumbnail||img(still,state.prefs.economy?'w300':'w500'))}" ${!e.thumbnail&&still&&!state.prefs.economy?`srcset="${img(still,'w300')} 300w, ${img(still,'w500')} 500w, ${img(still,'w780')} 780w" sizes="(max-width: 600px) calc(100vw - 40px), (max-width: 1000px) 46vw, (max-width: 1500px) 30vw, 22vw"`:''} alt="" loading="lazy" decoding="async" width="500" height="281">`:'<span class="preview-missing">Prévia indisponível</span>';
-  return `<div class="episode-tile ${watched?'is-watched':''}"><button type="button" class="episode" data-episode="${e.episode_number}" data-episode-id="${esc(e.animefire_episode_id||'')}" aria-label="Assistir ${name}"><span class="episode-preview">${preview}<span class="episode-badge">EP. ${e.episode_number}</span>${e.runtime?`<span class="episode-duration">${e.runtime} min</span>`:''}<span class="episode-preview-play" aria-hidden="true">▶</span>${watched?'<span class="episode-watched-line"></span>':''}</span><span class="episode-info"><b>${name}</b><small>${future?'Data prevista: ':''}${e.air_date?dateFormat.format(new Date(e.air_date+'T12:00:00Z')):'Data não informada'}</small>${e.overview?`<span class="episode-description">${esc(e.overview)}</span>`:''}</span></button><button type="button" class="watched-toggle" data-watched="${e.episode_number}" aria-label="${watched?'Desmarcar':'Marcar'} episódio ${e.episode_number} como assistido" aria-pressed="${watched}"  >${watched?'✓ Assistido':'○ Marcar como assistido'}</button></div>`;
+  const variants=Array.isArray(e.episode_variants)?e.episode_variants:[],audioControl=variants.length>1?'<label class="episode-audio">Áudio <select data-episode-audio="'+e.episode_number+'" aria-label="Áudio do episódio '+e.episode_number+'">'+variants.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.audio==='dublado'?'Dublado':v.audio==='legendado'?'Legendado':v.audio||'Outra versão')+'</option>').join('')+'</select></label>':e.audio?'<span class="episode-audio-label">'+esc(e.audio==='dublado'?'Dublado':e.audio==='legendado'?'Legendado':e.audio)+'</span>':'';
+  return `<div class="episode-tile ${watched?'is-watched':''}"><button type="button" class="episode" data-episode="${e.episode_number}" data-episode-id="${esc(e.animefire_episode_id||'')}" aria-label="Assistir ${name}"><span class="episode-preview">${preview}<span class="episode-badge">EP. ${e.episode_number}</span>${e.runtime?`<span class="episode-duration">${e.runtime} min</span>`:''}<span class="episode-preview-play" aria-hidden="true">▶</span>${watched?'<span class="episode-watched-line"></span>':''}</span><span class="episode-info"><b>${name}</b><small>${future?'Data prevista: ':''}${e.air_date?dateFormat.format(new Date(e.air_date+'T12:00:00Z')):'Data não informada'}</small>${e.overview?`<span class="episode-description">${esc(e.overview)}</span>`:''}</span></button>${audioControl}<button type="button" class="watched-toggle" data-watched="${e.episode_number}" aria-label="${watched?'Desmarcar':'Marcar'} episódio ${e.episode_number} como assistido" aria-pressed="${watched}"  >${watched?'✓ Assistido':'○ Marcar como assistido'}</button></div>`;
  };
  host.innerHTML=`<div class="episode-count">${episodes.length} ${episodes.length===1?'episódio':'episódios'}${q?' encontrados':''}${visible.length<episodes.length?` · exibindo ${visible.length}`:''}</div>`+(episodes.length?`<div class="episode-grid">${visible.map(tile).join('')}</div>${visible.length<episodes.length?`<button type="button" class="secondary episodes-more" id="episodes-more">Mostrar mais ${Math.min(40,episodes.length-visible.length)} episódios ${icon('right')}</button>`:''}`:empty('Nenhum episódio encontrado.',q?'Tente outro nome ou número.':'Esta temporada ainda não tem episódios cadastrados.'));
- $$('[data-episode]',host).forEach(b=>{b.onclick=()=>openPlayer(Number(b.dataset.episode),false,b.dataset.episodeId);let timer;const warm=()=>b.isConnected&&!b.disabled&&prepareEpisode(Number(b.dataset.episode));b.onpointerenter=()=>{timer=setTimeout(warm,180)};b.onpointerleave=()=>clearTimeout(timer);b.onfocus=warm;b.onpointerdown=warm;});
+ $$('[data-episode]',host).forEach(b=>{b.onclick=()=>openPlayer(Number(b.dataset.episode),false,b.closest('.episode-tile')?.querySelector('[data-episode-audio]')?.value||b.dataset.episodeId);let timer;const warm=()=>b.isConnected&&!b.disabled&&prepareEpisode(Number(b.dataset.episode));b.onpointerenter=()=>{timer=setTimeout(warm,180)};b.onpointerleave=()=>clearTimeout(timer);b.onfocus=warm;b.onpointerdown=warm;});
  $$('[data-watched]',host).forEach(b=>b.onclick=()=>toggleWatched(Number(b.dataset.watched),b));
  const more=$('#episodes-more');if(more)more.onclick=()=>renderEpisodes({more:true});
  if(options.more){const next=$$('[data-episode]',host)[previousLimit];if(next&&!next.disabled)next.focus();else if(more)more.focus();else $('#episode-order')?.focus();}
@@ -508,11 +509,6 @@ async function openPlayer(episode,fromHistory=false,episodeId=''){
   onActivity:()=>state.user?post(`/api/community/${p.id}`,{action:'activity',season,episode}):Promise.resolve(),
   onEnded:()=>state.user?post(`/api/community/${p.id}`,{action:'progress',season,episode,watched:true}):Promise.resolve()
  });
- // A abertura do player vem de um clique do leitor; use essa ativação do navegador
- // para entrar em tela cheia sem exigir um segundo clique no botão de expandir.
- const playerScreen=$('#playback-body .watch-screen');
- if(playerScreen?.requestFullscreen){try{const fullscreenRequest=playerScreen.requestFullscreen({navigationUI:'hide'});fullscreenRequest?.catch(()=>{});}catch{}}
- else {const playerVideo=$('#anime-video');try{playerVideo?.webkitEnterFullscreen?.()}catch{}}
  void mountCommunity(p.id,{season,episode});
  startRankingPresence(String(p.id),Number(season),Number(episode));
 }

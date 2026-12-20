@@ -1,7 +1,7 @@
 import {isAnimeFireSource} from './sources.js?v=40.0.0';
 import {chooseCaption} from './caption-language.js?v=9.6.1';
 import {disposeMedia} from './media-lifecycle.js?v=9.6.1';
-import {createPlaybackWatchdog,preferredAlternative,createPlaybackRecovery} from './playback-watchdog.js?v=14.0.0';
+import {createPlaybackWatchdog,createPlaybackRecovery,playbackAudio,samePlaybackAudio,preferredPlaybackIndex} from './playback-watchdog.js?v=41.15.0';
 import {mergeCaptions,readCaption} from './captions.js?v=14.0.0';
 import {createOpeningSkip} from './opening-skip.js?v=14.1.0';
 const escapeHTML = (value='') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -58,7 +58,7 @@ export function mountWatchPlayer(host, options) {
   const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:abort.signal});
   let dead=false, generation=0, hls=null, shakaPlayer=null, engineSwitching=false, sources=[], selected=0, community=null;
   let resume=o.resume||0, lastSave=0, activity=false, started=false, captionUrls=[], auto=!!o.autoplay;
-  let loadGeneration=0,prefetchedAt=0,sourceFailed=false,providersComplete=false,providerReport=[],failureLog=[];const attempted=new Set();
+  let desiredAudio='',loadGeneration=0,prefetchedAt=0,sourceFailed=false,providersComplete=false,providerReport=[],failureLog=[];const attempted=new Set();
   let extraCaptions=[],captionList=[],captionChoice='',captionRequest=0,captionAbort=null,captionTried=new Set(),externalTrack=null;
   let controlsTimer=null,captionMode=o.autoCaptions===true?'auto':'off',commentCount=null,keyboardControls=false;const shakaTried=new Set();
   const sourceId=s=>s?.key||s?.url;
@@ -124,7 +124,7 @@ export function mountWatchPlayer(host, options) {
   function failure(message) {
     if(dead)return;sourceFailed=true;watchdog.stop();const current=sources[selected];
     if(current){const row={source:playbackSourceLabel(current,selected),message:String(message||'falha de reprodução')};const last=failureLog.at(-1);if(!last||last.source!==row.source||last.message!==row.message)failureLog.push(row);}
-    const alternative=sources.findIndex((s,i)=>i!==selected&&!attempted.has(sourceId(s)));
+    const alternative=sources.findIndex((s,i)=>i!==selected&&samePlaybackAudio(s,current)&&!attempted.has(sourceId(s)));
     if(alternative>=0){status.textContent='Abrindo outra versão do vídeo…';void selectSource(alternative);return;}
     if(!providersComplete){note('Preparando episódio','Aguardando as fontes de vídeo…');return;}
     recovery.retry(message);
@@ -242,10 +242,13 @@ export function mountWatchPlayer(host, options) {
       const current=sourceId(sources[selected]),hadSources=sources.length>0;
       sources=(result.streams?.length?result.streams:result.url?[result]:[]).filter(s=>s.url);
       if(!sources.length){if(result.complete!==false)failure(result.reason||'Nenhuma fonte compatível para este episódio.');return;}
-      selected=Math.max(0,sources.findIndex(s=>sourceId(s)===current));renderOptions();
+      const existing=sources.findIndex(s=>sourceId(s)===current);
+      selected=existing>=0?existing:preferredPlaybackIndex(sources,desiredAudio);
+      if(selected<0){sources=[];failure('A versão de áudio escolhida está indisponível no momento.');return;}
+      if(!desiredAudio)desiredAudio=playbackAudio(sources[selected]);renderOptions();
       if(!hadSources)void selectSource(selected,false);
       else if(sourceFailed&&(providersComplete||sources.some(s=>!attempted.has(sourceId(s)))))failure(playbackError(video.error?.code));
-      else {if(providersComplete&&screen.classList.contains('is-external-embed'))recovery.success();const alternative=preferredAlternative(sources,selected,attempted,started,video.readyState);if(alternative>=0)void selectSource(alternative);}
+      else {if(providersComplete&&screen.classList.contains('is-external-embed'))recovery.success();}
     }
     try{const result=await o.loadSource({fresh,onUpdate:update,signal,timeoutMs});update(result);
     }catch(err){if(!dead&&requestVersion===loadGeneration&&!signal?.aborted){providersComplete=true;if(!sources.length||sourceFailed)failure('Não foi possível buscar o vídeo. Tente novamente em instantes.');}}
@@ -261,7 +264,7 @@ export function mountWatchPlayer(host, options) {
   on(q('[data-settings-close]'),'click',()=>setSettings(false,true));
   on(q('[data-video-options]'),'click',()=>setSettings(true,'#watch-source'));
   on(q('[data-caption-options]'),'click',()=>setSettings(true,'#watch-caption'));
-  on(q('#watch-source'),'change',ev=>{const index=Number(ev.target.value);if(Number.isInteger(index)&&sources[index]&&index!==selected)void selectSource(index);});
+  on(q('#watch-source'),'change',ev=>{const index=Number(ev.target.value);if(Number.isInteger(index)&&sources[index]&&index!==selected){desiredAudio=playbackAudio(sources[index]);void selectSource(index);}});
   on(q('#watch-caption'),'change',ev=>{captionMode=ev.target.value;clearCaption();captionTried.clear();renderOptions();if(captionMode==='auto')void automaticCaption();else if(captionMode!=='off'){const track=captionList.find(t=>t.src===captionMode);if(track)void applyCaption(track);}});
   on(q('#watch-speed'),'change',ev=>{const rate=Number(ev.target.value);if([.5,.75,1,1.25,1.5,1.75,2].includes(rate)){video.defaultPlaybackRate=rate;video.playbackRate=rate;showControls();}});
   on(q('[data-episodes-toggle]'),'click',()=>{const panel=q('#watch-episode-panel'),open=panel.hidden;panel.hidden=!open;q('[data-episodes-toggle]').setAttribute('aria-expanded',String(open));if(open)panel.scrollIntoView?.({behavior:o.reducedMotion?'auto':'smooth',block:'nearest'});});

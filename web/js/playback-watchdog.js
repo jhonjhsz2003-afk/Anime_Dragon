@@ -52,3 +52,15 @@ export function createPlaybackRecovery({onAttempt,onRetry=()=>{},onExhausted=()=
  }
  return {start,retry,success(){if(state==='active'||state==='waiting')stop('succeeded');},cancel(){stop('cancelled');},get attempts(){return attempt;},get state(){return state;}};
 }
+
+export function playbackAudio(source={}){
+ const value=String(source.audio||source.name||source.label||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ return /\b(dublado|dubbed|dub)\b/.test(value)?'dublado':/\b(legendado|subbed|sub)\b/.test(value)?'legendado':'';
+}
+export function samePlaybackAudio(a,b){return playbackAudio(a)===playbackAudio(b);}
+export function preferredPlaybackIndex(sources,desired=''){
+ const match=desired?sources.findIndex(s=>playbackAudio(s)===desired):-1;
+ if(desired)return match;
+ const dubbed=sources.findIndex(s=>playbackAudio(s)==='dublado');
+ return dubbed>=0?dubbed:0;
+}
